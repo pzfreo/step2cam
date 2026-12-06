@@ -10,249 +10,637 @@
   {
    "id": 0,
    "kind": "plane",
-   "area": 1312.0000000000002,
+   "area": 1312,
    "centroid": [
-    -60.0,
-    -0.0,
+    -60,
+    0,
     12.536585
    ],
    "direction": [
-    -1.0,
-    -0.0,
-    -0.0
-   ]
+    -1,
+    0,
+    0
+   ],
+   "plane": {
+    "normal": [
+     -1,
+     0,
+     0
+    ],
+    "point": [
+     -60,
+     -32,
+     0
+    ]
+   }
   },
   {
    "id": 1,
    "kind": "plane",
-   "area": 960.0000000000001,
+   "area": 959.9999999999999,
    "centroid": [
-    0.0,
-    -32.0,
-    4.0
+    0,
+    -32,
+    4
    ],
    "direction": [
-    -0.0,
-    -1.0,
-    -0.0
-   ]
+    0,
+    -1,
+    0
+   ],
+   "plane": {
+    "normal": [
+     0,
+     -1,
+     0
+    ],
+    "point": [
+     -60,
+     -32,
+     0
+    ]
+   }
   },
   {
    "id": 2,
    "kind": "plane",
-   "area": 7680.000000000003,
+   "area": 7679.999999999999,
    "centroid": [
-    -0.0,
-    0.0,
-    0.0
+    0,
+    0,
+    0
    ],
    "direction": [
-    -0.0,
-    -0.0,
-    -1.0
-   ]
+    0,
+    0,
+    -1
+   ],
+   "plane": {
+    "normal": [
+     0,
+     0,
+     -1
+    ],
+    "point": [
+     -60,
+     -32,
+     0
+    ]
+   }
   },
   {
    "id": 3,
    "kind": "plane",
-   "area": 960.0000000000001,
+   "area": 959.9999999999999,
    "centroid": [
-    0.0,
-    32.0,
-    4.0
+    0,
+    32,
+    4
    ],
    "direction": [
-    0.0,
-    1.0,
-    0.0
-   ]
+    0,
+    1,
+    0
+   ],
+   "plane": {
+    "normal": [
+     0,
+     1,
+     0
+    ],
+    "point": [
+     -60,
+     32,
+     0
+    ]
+   }
   },
   {
    "id": 4,
    "kind": "plane",
-   "area": 1476.0,
+   "area": 1475.9999999999993,
    "centroid": [
-    -0.0,
-    -0.0,
-    8.0
+    0,
+    0,
+    8
    ],
    "direction": [
-    0.0,
-    0.0,
-    1.0
-   ]
+    0,
+    0,
+    1
+   ],
+   "plane": {
+    "normal": [
+     0,
+     0,
+     1
+    ],
+    "point": [
+     -60,
+     -32,
+     8
+    ]
+   }
   },
   {
    "id": 5,
    "kind": "plane",
-   "area": 702.0000000000003,
+   "area": 702.0000000000002,
    "centroid": [
-    -0.0,
+    0,
     29.075,
-    8.0
+    8
    ],
    "direction": [
-    0.0,
-    0.0,
-    1.0
-   ]
+    0,
+    0,
+    1
+   ],
+   "plane": {
+    "normal": [
+     0,
+     0,
+     1
+    ],
+    "point": [
+     -60,
+     -32,
+     8
+    ]
+   }
   },
   {
    "id": 6,
    "kind": "plane",
-   "area": 2400.0000000000005,
+   "area": 2400,
    "centroid": [
-    -0.0,
+    0,
     -6.15,
-    18.0
+    18
    ],
    "direction": [
-    0.0,
-    1.0,
-    0.0
-   ]
+    0,
+    1,
+    0
+   ],
+   "plane": {
+    "normal": [
+     0,
+     1,
+     0
+    ],
+    "point": [
+     -60,
+     -6.15,
+     8
+    ]
+   }
   },
   {
    "id": 7,
    "kind": "plane",
-   "area": 2400.0000000000005,
+   "area": 2400,
    "centroid": [
-    -0.0,
+    0,
     -16.15,
-    28.0
+    28
    ],
    "direction": [
-    0.0,
-    0.0,
-    1.0
-   ]
+    0,
+    0,
+    1
+   ],
+   "plane": {
+    "normal": [
+     0,
+     0,
+     1
+    ],
+    "point": [
+     -60,
+     -26.15,
+     28
+    ]
+   }
   },
   {
    "id": 8,
    "kind": "plane",
-   "area": 2400.0000000000005,
+   "area": 2400,
    "centroid": [
-    0.0,
+    0,
     -26.15,
-    18.0
+    18
    ],
    "direction": [
-    -0.0,
-    -1.0,
-    -0.0
-   ]
+    0,
+    -1,
+    0
+   ],
+   "plane": {
+    "normal": [
+     0,
+     -1,
+     0
+    ],
+    "point": [
+     -60,
+     -26.15,
+     8
+    ]
+   }
   },
   {
    "id": 9,
    "kind": "plane",
    "area": 702.0000000000003,
    "centroid": [
-    -0.0,
+    0,
     -29.075,
-    8.0
+    8
    ],
    "direction": [
-    0.0,
-    0.0,
-    1.0
-   ]
+    0,
+    0,
+    1
+   ],
+   "plane": {
+    "normal": [
+     0,
+     0,
+     1
+    ],
+    "point": [
+     -60,
+     -32,
+     8
+    ]
+   }
   },
   {
    "id": 10,
    "kind": "plane",
-   "area": 1312.0000000000002,
+   "area": 1312,
    "centroid": [
-    60.0,
-    0.0,
+    60,
+    0,
     12.536585
    ],
    "direction": [
-    1.0,
-    0.0,
-    0.0
-   ]
+    1,
+    0,
+    0
+   ],
+   "plane": {
+    "normal": [
+     1,
+     0,
+     0
+    ],
+    "point": [
+     60,
+     -32,
+     0
+    ]
+   }
   },
   {
    "id": 11,
    "kind": "plane",
-   "area": 2400.0000000000005,
+   "area": 2400,
    "centroid": [
-    0.0,
+    0,
     6.15,
-    18.0
+    18
    ],
    "direction": [
-    -0.0,
-    -1.0,
-    -0.0
-   ]
+    0,
+    -1,
+    0
+   ],
+   "plane": {
+    "normal": [
+     0,
+     -1,
+     0
+    ],
+    "point": [
+     -60,
+     6.15,
+     8
+    ]
+   }
   },
   {
    "id": 12,
    "kind": "plane",
-   "area": 2400.0000000000005,
+   "area": 2400,
    "centroid": [
-    -0.0,
+    0,
     16.15,
-    28.0
+    28
    ],
    "direction": [
-    0.0,
-    0.0,
-    1.0
-   ]
+    0,
+    0,
+    1
+   ],
+   "plane": {
+    "normal": [
+     0,
+     0,
+     1
+    ],
+    "point": [
+     -60,
+     6.15,
+     28
+    ]
+   }
   },
   {
    "id": 13,
    "kind": "plane",
-   "area": 2400.0000000000005,
+   "area": 2400,
    "centroid": [
-    -0.0,
+    0,
     26.15,
-    18.0
+    18
    ],
    "direction": [
-    0.0,
-    1.0,
-    0.0
-   ]
+    0,
+    1,
+    0
+   ],
+   "plane": {
+    "normal": [
+     0,
+     1,
+     0
+    ],
+    "point": [
+     -60,
+     26.15,
+     8
+    ]
+   }
   }
  ],
+ "datum_candidates": {
+  "turned": null,
+  "axes": [],
+  "planes": [
+   {
+    "faces": [
+     2
+    ],
+    "normal": [
+     0,
+     0,
+     -1
+    ],
+    "offset": 0,
+    "area": 7679.999999999999,
+    "face_areas": [
+     7679.999999999999
+    ],
+    "recess": false,
+    "recess_faces": [],
+    "at_open_end": []
+   },
+   {
+    "faces": [
+     7,
+     12
+    ],
+    "normal": [
+     0,
+     0,
+     1
+    ],
+    "offset": 28,
+    "area": 4800,
+    "face_areas": [
+     2400,
+     2400
+    ],
+    "recess": false,
+    "recess_faces": [],
+    "at_open_end": []
+   },
+   {
+    "faces": [
+     4,
+     5,
+     9
+    ],
+    "normal": [
+     0,
+     0,
+     1
+    ],
+    "offset": 8,
+    "area": 2880,
+    "face_areas": [
+     1475.9999999999993,
+     702.0000000000002,
+     702.0000000000003
+    ],
+    "recess": false,
+    "recess_faces": [
+     4
+    ],
+    "at_open_end": []
+   },
+   {
+    "faces": [
+     6
+    ],
+    "normal": [
+     0,
+     1,
+     0
+    ],
+    "offset": -6.15,
+    "area": 2400,
+    "face_areas": [
+     2400
+    ],
+    "recess": true,
+    "recess_faces": [
+     6
+    ],
+    "at_open_end": []
+   },
+   {
+    "faces": [
+     8
+    ],
+    "normal": [
+     0,
+     -1,
+     0
+    ],
+    "offset": 26.15,
+    "area": 2400,
+    "face_areas": [
+     2400
+    ],
+    "recess": false,
+    "recess_faces": [],
+    "at_open_end": []
+   },
+   {
+    "faces": [
+     11
+    ],
+    "normal": [
+     0,
+     -1,
+     0
+    ],
+    "offset": -6.15,
+    "area": 2400,
+    "face_areas": [
+     2400
+    ],
+    "recess": true,
+    "recess_faces": [
+     11
+    ],
+    "at_open_end": []
+   },
+   {
+    "faces": [
+     13
+    ],
+    "normal": [
+     0,
+     1,
+     0
+    ],
+    "offset": 26.15,
+    "area": 2400,
+    "face_areas": [
+     2400
+    ],
+    "recess": false,
+    "recess_faces": [],
+    "at_open_end": []
+   },
+   {
+    "faces": [
+     0
+    ],
+    "normal": [
+     -1,
+     0,
+     0
+    ],
+    "offset": 60,
+    "area": 1312,
+    "face_areas": [
+     1312
+    ],
+    "recess": false,
+    "recess_faces": [],
+    "at_open_end": [
+     0
+    ]
+   },
+   {
+    "faces": [
+     10
+    ],
+    "normal": [
+     1,
+     0,
+     0
+    ],
+    "offset": 60,
+    "area": 1312,
+    "face_areas": [
+     1312
+    ],
+    "recess": false,
+    "recess_faces": [],
+    "at_open_end": [
+     10
+    ]
+   },
+   {
+    "faces": [
+     1
+    ],
+    "normal": [
+     0,
+     -1,
+     0
+    ],
+    "offset": 32,
+    "area": 959.9999999999999,
+    "face_areas": [
+     959.9999999999999
+    ],
+    "recess": false,
+    "recess_faces": [],
+    "at_open_end": []
+   },
+   {
+    "faces": [
+     3
+    ],
+    "normal": [
+     0,
+     1,
+     0
+    ],
+    "offset": 32,
+    "area": 959.9999999999999,
+    "face_areas": [
+     959.9999999999999
+    ],
+    "recess": false,
+    "recess_faces": [],
+    "at_open_end": []
+   }
+  ]
+ },
  "features": [
   {
    "id": "through_steps:8.9",
    "family": "through_steps",
    "record": {
     "axis": "x",
-    "length": 120.0,
+    "length": 120,
     "at": [
-     0.0,
+     0,
      -29.075,
-     18.0
+     18
     ],
     "section": [
      [
-      -32.0,
-      8.0
+      -32,
+      8
      ],
      [
       -26.15,
-      8.0
+      8
      ],
      [
       -26.15,
-      28.0
+      28
      ]
     ],
     "body_key": [
-     -60.0,
-     -32.0,
-     0.0,
-     60.0,
-     32.0,
-     28.0,
-     157440.0,
-     29504.0
+     -60,
+     -32,
+     0,
+     60,
+     32,
+     28,
+     157440,
+     29504
     ],
     "endpoint_scopes": [
      "solid",
@@ -269,35 +657,35 @@
    "family": "through_steps",
    "record": {
     "axis": "x",
-    "length": 120.0,
+    "length": 120,
     "at": [
-     0.0,
+     0,
      29.075,
-     18.0
+     18
     ],
     "section": [
      [
-      32.0,
-      8.0
+      32,
+      8
      ],
      [
       26.15,
-      8.0
+      8
      ],
      [
       26.15,
-      28.0
+      28
      ]
     ],
     "body_key": [
-     -60.0,
-     -32.0,
-     0.0,
-     60.0,
-     32.0,
-     28.0,
-     157440.0,
-     29504.0
+     -60,
+     -32,
+     0,
+     60,
+     32,
+     28,
+     157440,
+     29504
     ],
     "endpoint_scopes": [
      "solid",
@@ -316,17 +704,17 @@
     "axis": "y",
     "lo": -26.15,
     "hi": -6.15,
-    "u": 0.0,
-    "v": 18.0,
+    "u": 0,
+    "v": 18,
     "body_key": [
-     -60.0,
-     -32.0,
-     0.0,
-     60.0,
-     32.0,
-     28.0,
-     157440.0,
-     29504.0
+     -60,
+     -32,
+     0,
+     60,
+     32,
+     28,
+     157440,
+     29504
     ]
    },
    "faces": [
@@ -341,17 +729,17 @@
     "axis": "y",
     "lo": 6.15,
     "hi": 26.15,
-    "u": 0.0,
-    "v": 18.0,
+    "u": 0,
+    "v": 18,
     "body_key": [
-     -60.0,
-     -32.0,
-     0.0,
-     60.0,
-     32.0,
-     28.0,
-     157440.0,
-     29504.0
+     -60,
+     -32,
+     0,
+     60,
+     32,
+     28,
+     157440,
+     29504
     ]
    },
    "faces": [
@@ -366,21 +754,40 @@
     "width_axis": "y",
     "long_axis": "x",
     "width": 12.3,
-    "w_center": 0.0,
-    "lo": -60.0,
-    "hi": 60.0,
-    "d_lo": 8.0,
-    "d_hi": 28.0,
+    "w_center": 0,
+    "lo": -60,
+    "hi": 60,
+    "d_lo": 8,
+    "d_hi": 28,
     "open_sign": 1,
     "body_key": [
-     -60.0,
-     -32.0,
-     0.0,
-     60.0,
-     32.0,
-     28.0,
-     157440.0,
-     29504.0
+     -60,
+     -32,
+     0,
+     60,
+     32,
+     28,
+     157440,
+     29504
+    ],
+    "wall_faces": [
+     6,
+     11
+    ],
+    "end_lo": [
+     -60,
+     0,
+     18
+    ],
+    "end_hi": [
+     60,
+     0,
+     18
+    ],
+    "end_direction": [
+     1,
+     0,
+     0
     ]
    },
    "faces": [
@@ -392,75 +799,76 @@
    "id": "section_recesses:6.11",
    "family": "section_recesses",
    "record": {
+    "source": "channels/0",
     "index": 0,
     "body": 0,
     "geometry": {
      "type": "section_recess",
      "frame": {
       "origin": [
-       0.0,
-       0.0,
-       18.0
+       0,
+       0,
+       18
       ],
       "run": [
-       -1.0,
-       0.0,
-       0.0
+       -1,
+       0,
+       0
       ],
       "u": [
-       0.0,
-       0.0,
-       1.0
+       0,
+       0,
+       1
       ],
       "v": [
-       0.0,
-       1.0,
-       0.0
+       0,
+       1,
+       0
       ]
      },
      "run_interval": [
-      -60.0,
-      60.0
+      -60,
+      60
      ],
      "profile": {
       "closure": "open",
       "boundary": [
        {
         "point": [
-         10.0,
+         10,
          -6.15
         ],
-        "bulge": 0.0
+        "bulge": 0
        },
        {
         "point": [
-         -10.0,
+         -10,
          -6.15
         ],
-        "bulge": 0.0
+        "bulge": 0
        },
        {
         "point": [
-         -10.0,
+         -10,
          6.15
         ],
-        "bulge": 0.0
+        "bulge": 0
        },
        {
         "point": [
-         10.0,
+         10,
          6.15
         ],
-        "bulge": 0.0
+        "bulge": 0
        }
       ],
       "opening": [
        [
-        10.0,
+        10,
         6.15
        ],
        [
-        10.0,
+        10,
         -6.15
        ]
       ],
@@ -472,8 +880,8 @@
        "surface": {
         "type": "plane",
         "gradient": [
-         0.0,
-         0.0
+         0,
+         0
         ]
        }
       },
@@ -482,8 +890,8 @@
        "surface": {
         "type": "plane",
         "gradient": [
-         0.0,
-         0.0
+         0,
+         0
         ]
        }
       }
@@ -519,35 +927,36 @@
     12.536585365853659
    ],
    "x": [
-    1.0,
-    -0.0,
-    -0.0
+    1,
+    0,
+    0
    ],
    "y": [
-    0.0,
-    1.0,
-    0.0
+    0,
+    1,
+    0
    ],
    "z": [
-    0.0,
-    0.0,
-    1.0
+    0,
+    0,
+    1
    ],
    "gauge": "orthogonal"
   },
   "bounds": [
    [
-    -60.0,
-    -32.0,
+    -60,
+    -32,
     -12.536585365853659
    ],
    [
-    60.0,
-    32.0,
+    60,
+    32,
     15.463414634146341
    ]
   ],
   "holes": [],
+  "sizes": [],
   "patterns": [],
   "planes": [
    {
@@ -558,9 +967,9 @@
      ],
      "body": 0,
      "at": [
-      -60.0,
-      0.0,
-      0.0
+      -60,
+      0,
+      0
      ],
      "plane": true
     },
@@ -575,9 +984,9 @@
      ],
      "body": 0,
      "at": [
-      0.0,
-      -32.0,
-      0.0
+      0,
+      -32,
+      0
      ],
      "plane": true
     },
@@ -592,8 +1001,8 @@
      ],
      "body": 0,
      "at": [
-      0.0,
-      0.0,
+      0,
+      0,
       -12.536585365853659
      ],
      "plane": true
@@ -609,9 +1018,9 @@
      ],
      "body": 0,
      "at": [
-      0.0,
-      32.0,
-      0.0
+      0,
+      32,
+      0
      ],
      "plane": true
     },
@@ -628,8 +1037,8 @@
      ],
      "body": 0,
      "at": [
-      0.0,
-      0.0,
+      0,
+      0,
       -4.536585365853659
      ],
      "plane": true
@@ -645,9 +1054,9 @@
      ],
      "body": 0,
      "at": [
-      0.0,
+      0,
       -6.15,
-      0.0
+      0
      ],
      "plane": true
     },
@@ -663,8 +1072,8 @@
      ],
      "body": 0,
      "at": [
-      0.0,
-      0.0,
+      0,
+      0,
       15.463414634146341
      ],
      "plane": true
@@ -680,9 +1089,9 @@
      ],
      "body": 0,
      "at": [
-      0.0,
+      0,
       -26.15,
-      0.0
+      0
      ],
      "plane": true
     },
@@ -697,9 +1106,9 @@
      ],
      "body": 0,
      "at": [
-      60.0,
-      0.0,
-      0.0
+      60,
+      0,
+      0
      ],
      "plane": true
     },
@@ -714,9 +1123,9 @@
      ],
      "body": 0,
      "at": [
-      0.0,
+      0,
       6.15,
-      0.0
+      0
      ],
      "plane": true
     },
@@ -731,9 +1140,9 @@
      ],
      "body": 0,
      "at": [
-      0.0,
+      0,
       26.15,
-      0.0
+      0
      ],
      "plane": true
     },
@@ -741,6 +1150,9 @@
     "body": 0
    }
   ],
+  "ends": [],
+  "inclined": [],
+  "inclined_levels": [],
   "steps": {
    "axis": 2,
    "heights": [
@@ -752,8 +1164,8 @@
      ],
      "body": 0,
      "at": [
-      0.0,
-      0.0,
+      0,
+      0,
       -4.536585365853659
      ],
      "plane": true
@@ -768,9 +1180,9 @@
       ],
       "body": 0,
       "at": [
-       0.0,
+       0,
        -26.15,
-       0.0
+       0
       ],
       "plane": true
      },
@@ -785,16 +1197,51 @@
       ],
       "body": 0,
       "at": [
-       0.0,
+       0,
        26.15,
-       0.0
+       0
+      ],
+      "plane": true
+     },
+     "axis": 1,
+     "body": 0
+    },
+    {
+     "support": {
+      "feature": "plane:6",
+      "faces": [
+       6
+      ],
+      "body": 0,
+      "at": [
+       0,
+       -6.15,
+       0
+      ],
+      "plane": true
+     },
+     "axis": 1,
+     "body": 0
+    },
+    {
+     "support": {
+      "feature": "plane:11",
+      "faces": [
+       11
+      ],
+      "body": 0,
+      "at": [
+       0,
+       6.15,
+       0
       ],
       "plane": true
      },
      "axis": 1,
      "body": 0
     }
-   ]
+   ],
+   "floors": []
   },
   "cartesian_envelope": true,
   "deferred": [
@@ -819,6 +1266,8 @@
   "datums": [],
   "round_axes": [],
   "specified": [],
+  "contracts": [],
+  "positioned": [],
   "policy": {
    "origins": [
     "automatic",
@@ -826,38 +1275,715 @@
     "automatic"
    ],
    "general_tolerance": true,
-   "references": false
+   "references": false,
+   "draft_angle_max_deg": 5
   }
  },
- "existing": [],
- "part": {},
+ "dimensioning_stated": [
+  {
+   "kind": "location",
+   "faces": [
+    13
+   ],
+   "reference": [
+    6
+   ],
+   "distance": 32.3,
+   "stored": true,
+   "stored_tolerance": "None"
+  },
+  {
+   "kind": "location",
+   "faces": [
+    11
+   ],
+   "reference": [
+    6
+   ],
+   "distance": 12.3,
+   "stored": true,
+   "stored_tolerance": "None"
+  },
+  {
+   "kind": "location",
+   "faces": [
+    8
+   ],
+   "reference": [
+    6
+   ],
+   "distance": 20,
+   "stored": true,
+   "stored_tolerance": "None"
+  },
+  {
+   "kind": "location",
+   "faces": [
+    10
+   ],
+   "reference": [
+    0
+   ],
+   "distance": 120,
+   "stored": true,
+   "stored_tolerance": "None"
+  },
+  {
+   "kind": "location",
+   "faces": [
+    3
+   ],
+   "reference": [
+    1
+   ],
+   "distance": 64,
+   "stored": true,
+   "stored_tolerance": "None"
+  },
+  {
+   "kind": "location",
+   "faces": [
+    7,
+    12
+   ],
+   "reference": [
+    2
+   ],
+   "distance": 28,
+   "stored": true,
+   "stored_tolerance": "None"
+  },
+  {
+   "kind": "location",
+   "faces": [
+    5,
+    9
+   ],
+   "reference": [
+    2
+   ],
+   "distance": 8,
+   "stored": true,
+   "stored_tolerance": "None"
+  }
+ ],
+ "existing": [
+  {
+   "kind": "dimension",
+   "type": "Location_LinearDistance",
+   "faces": [
+    6
+   ],
+   "faces2": [
+    13
+   ],
+   "value": 32.3,
+   "provenance": "specify-core:written:v1",
+   "number": 11,
+   "origin": "general_tolerance",
+   "text": "32.3"
+  },
+  {
+   "kind": "dimension",
+   "type": "Location_LinearDistance",
+   "faces": [
+    6
+   ],
+   "faces2": [
+    11
+   ],
+   "value": 12.3,
+   "provenance": "specify-core:written:v1",
+   "number": 10,
+   "origin": "general_tolerance",
+   "text": "12.3"
+  },
+  {
+   "kind": "dimension",
+   "type": "Location_LinearDistance",
+   "faces": [
+    6
+   ],
+   "faces2": [
+    8
+   ],
+   "value": 20,
+   "provenance": "specify-core:written:v1",
+   "number": 8,
+   "origin": "general_tolerance",
+   "text": "20"
+  },
+  {
+   "kind": "dimension",
+   "type": "Location_LinearDistance",
+   "faces": [
+    0
+   ],
+   "faces2": [
+    10
+   ],
+   "value": 120,
+   "provenance": "specify-core:written:v1",
+   "number": 6,
+   "origin": "general_tolerance",
+   "text": "120"
+  },
+  {
+   "kind": "dimension",
+   "type": "Location_LinearDistance",
+   "faces": [
+    1
+   ],
+   "faces2": [
+    3
+   ],
+   "value": 64,
+   "provenance": "specify-core:written:v1",
+   "number": 12,
+   "origin": "general_tolerance",
+   "text": "64"
+  },
+  {
+   "kind": "dimension",
+   "type": "Location_LinearDistance",
+   "faces": [
+    2
+   ],
+   "faces2": [
+    7,
+    12
+   ],
+   "value": 28,
+   "provenance": "specify-core:written:v1",
+   "number": 4,
+   "origin": "general_tolerance",
+   "text": "28"
+  },
+  {
+   "kind": "dimension",
+   "type": "Location_LinearDistance",
+   "faces": [
+    2
+   ],
+   "faces2": [
+    5,
+    9
+   ],
+   "value": 8,
+   "provenance": "specify-core:written:v1",
+   "number": 7,
+   "origin": "general_tolerance",
+   "text": "8"
+  },
+  {
+   "kind": "geometric_tolerance",
+   "type": "Flatness",
+   "faces": [
+    2
+   ],
+   "value": 0.02,
+   "provenance": "specify-core:written:v1",
+   "number": 13,
+   "text": "⏥ 0.02"
+  },
+  {
+   "kind": "geometric_tolerance",
+   "type": "Perpendicularity",
+   "faces": [
+    6
+   ],
+   "value": 0.05,
+   "datums": [
+    "A"
+   ],
+   "provenance": "specify-core:written:v1",
+   "number": 9,
+   "text": "⟂ 0.05 A"
+  },
+  {
+   "kind": "geometric_tolerance",
+   "type": "Perpendicularity",
+   "faces": [
+    0
+   ],
+   "value": 0.05,
+   "datums": [
+    "A",
+    "B"
+   ],
+   "provenance": "specify-core:written:v1",
+   "number": 5,
+   "text": "⟂ 0.05 A B"
+  },
+  {
+   "kind": "datum",
+   "type": "A",
+   "faces": [
+    2
+   ],
+   "provenance": "specify-core:written:v1",
+   "number": 1,
+   "text": "datum A"
+  },
+  {
+   "kind": "datum",
+   "type": "B",
+   "faces": [
+    6
+   ],
+   "provenance": "specify-core:written:v1",
+   "number": 2,
+   "text": "datum B"
+  },
+  {
+   "kind": "datum",
+   "type": "C",
+   "faces": [
+    0
+   ],
+   "provenance": "specify-core:written:v1",
+   "number": 3,
+   "text": "datum C"
+  }
+ ],
+ "part": {
+  "material": "Aluminium 6082-T6",
+  "general_tolerance": "ISO 2768-m",
+  "surface_finish": "Ra 3.2",
+  "edges": "Break sharp edges 0.2 max",
+  "process": "machined"
+ },
  "process": {
   "value": "machined",
-  "source": "answered"
+  "source": "file"
  },
  "resume": {
   "answers": {
-   "part.material": "Aluminium 6082-T6",
-   "part.general_tolerance": "ISO 2768-m",
-   "part.surface_finish": "Ra 3.2",
    "part.coating": "None (as machined)",
    "part.heat_treatment": "None",
-   "part.edges": "Break sharp edges 0.2 max",
-   "part.notes": [],
-   "datum.A": [
-    2
-   ],
-   "datum.B": [
-    6
-   ],
-   "datum.C": [
-    0
-   ],
-   "datum.A.flatness": "0.02",
-   "datum.B.control": "0.05",
-   "datum.C.control": "0.05",
-   "part.process": "machined"
+   "part.notes": []
   }
+ },
+ "table": {
+  "rows": [
+   {
+    "id": "part.material",
+    "kind": "part.material",
+    "feature": "part",
+    "scope": "part",
+    "faces": [],
+    "state": "stated",
+    "value": "Aluminium 6082-T6",
+    "open": false
+   },
+   {
+    "id": "part.general_tolerance",
+    "kind": "part.general_tolerance",
+    "feature": "part",
+    "scope": "part",
+    "faces": [],
+    "state": "stated",
+    "value": "ISO 2768-m",
+    "open": false
+   },
+   {
+    "id": "part.surface_finish",
+    "kind": "part.surface_finish",
+    "feature": "part",
+    "scope": "part",
+    "faces": [],
+    "state": "stated",
+    "value": "Ra 3.2",
+    "requirements": [
+     {
+      "number": "#14",
+      "kind": "surface_texture",
+      "type": "Ra",
+      "faces": [],
+      "text": "Ra 3.2"
+     }
+    ],
+    "open": false
+   },
+   {
+    "id": "part.coating",
+    "kind": "part.coating",
+    "feature": "part",
+    "scope": "part",
+    "faces": [],
+    "state": "decided_none",
+    "value": "None (as machined)",
+    "open": false
+   },
+   {
+    "id": "part.heat_treatment",
+    "kind": "part.heat_treatment",
+    "feature": "part",
+    "scope": "part",
+    "faces": [],
+    "state": "decided_none",
+    "value": "None",
+    "open": false
+   },
+   {
+    "id": "part.edges",
+    "kind": "part.edges",
+    "feature": "part",
+    "scope": "part",
+    "faces": [],
+    "state": "stated",
+    "value": "Break sharp edges 0.2 max",
+    "open": false
+   },
+   {
+    "id": "part.notes",
+    "kind": "part.notes",
+    "feature": "part",
+    "scope": "part",
+    "faces": [],
+    "state": "decided_none",
+    "value": [],
+    "open": false
+   },
+   {
+    "id": "datum.A",
+    "kind": "datum.A",
+    "feature": "datum.A",
+    "scope": "feature",
+    "faces": [
+     2
+    ],
+    "state": "stated",
+    "value": "datum A",
+    "requirements": [
+     {
+      "number": "#1",
+      "kind": "datum",
+      "type": "A",
+      "faces": [
+       2
+      ],
+      "text": "datum A"
+     }
+    ],
+    "open": false
+   },
+   {
+    "id": "datum.B",
+    "kind": "datum.B",
+    "feature": "datum.B",
+    "scope": "feature",
+    "faces": [
+     6
+    ],
+    "state": "stated",
+    "value": "datum B",
+    "requirements": [
+     {
+      "number": "#2",
+      "kind": "datum",
+      "type": "B",
+      "faces": [
+       6
+      ],
+      "text": "datum B"
+     }
+    ],
+    "open": false
+   },
+   {
+    "id": "datum.C",
+    "kind": "datum.C",
+    "feature": "datum.C",
+    "scope": "feature",
+    "faces": [
+     0
+    ],
+    "state": "stated",
+    "value": "datum C",
+    "requirements": [
+     {
+      "number": "#3",
+      "kind": "datum",
+      "type": "C",
+      "faces": [
+       0
+      ],
+      "text": "datum C"
+     }
+    ],
+    "open": false
+   },
+   {
+    "id": "datum.A.flatness",
+    "kind": "datum.A.flatness",
+    "feature": "datum.A",
+    "scope": "feature",
+    "faces": [
+     2
+    ],
+    "state": "stated",
+    "value": "⏥ 0.02",
+    "requirements": [
+     {
+      "number": "#13",
+      "kind": "geometric_tolerance",
+      "type": "Flatness",
+      "faces": [
+       2
+      ],
+      "text": "⏥ 0.02"
+     }
+    ],
+    "open": false
+   },
+   {
+    "id": "datum.B.control",
+    "kind": "datum.B.control",
+    "feature": "datum.B",
+    "scope": "feature",
+    "faces": [
+     6
+    ],
+    "state": "stated",
+    "value": "⟂ 0.05 A",
+    "requirements": [
+     {
+      "number": "#9",
+      "kind": "geometric_tolerance",
+      "type": "Perpendicularity",
+      "faces": [
+       6
+      ],
+      "text": "⟂ 0.05 A"
+     }
+    ],
+    "open": false
+   },
+   {
+    "id": "datum.C.control",
+    "kind": "datum.C.control",
+    "feature": "datum.C",
+    "scope": "feature",
+    "faces": [
+     0
+    ],
+    "state": "stated",
+    "value": "⟂ 0.05 A B",
+    "requirements": [
+     {
+      "number": "#5",
+      "kind": "geometric_tolerance",
+      "type": "Perpendicularity",
+      "faces": [
+       0
+      ],
+      "text": "⟂ 0.05 A B"
+     }
+    ],
+    "open": false
+   },
+   {
+    "id": "part.process",
+    "kind": "part.process",
+    "feature": "part",
+    "scope": "part",
+    "faces": [],
+    "state": "stated",
+    "value": "machined",
+    "open": false
+   },
+   {
+    "id": "length:planes:1-6",
+    "kind": "length",
+    "feature": "planes:1-6",
+    "scope": "feature",
+    "faces": [
+     1
+    ],
+    "state": "gap",
+    "suggestion": "25.85 ±0.2 from B",
+    "open": true
+   },
+   {
+    "id": "length:planes:0-10",
+    "kind": "length",
+    "feature": "planes:0-10",
+    "scope": "feature",
+    "faces": [
+     10
+    ],
+    "state": "stated",
+    "value": "120",
+    "requirements": [
+     {
+      "number": "#6",
+      "kind": "dimension",
+      "type": "Location_LinearDistance",
+      "faces": [
+       0,
+       10
+      ],
+      "text": "120"
+     }
+    ],
+    "open": false
+   },
+   {
+    "id": "length:planes:1-3",
+    "kind": "length",
+    "feature": "planes:1-3",
+    "scope": "feature",
+    "faces": [
+     3
+    ],
+    "state": "stated",
+    "value": "64",
+    "requirements": [
+     {
+      "number": "#12",
+      "kind": "dimension",
+      "type": "Location_LinearDistance",
+      "faces": [
+       1,
+       3
+      ],
+      "text": "64"
+     }
+    ],
+    "open": false
+   },
+   {
+    "id": "length:planes:2-7.12",
+    "kind": "length",
+    "feature": "planes:2-7.12",
+    "scope": "feature",
+    "faces": [
+     7,
+     12
+    ],
+    "state": "stated",
+    "value": "28",
+    "requirements": [
+     {
+      "number": "#4",
+      "kind": "dimension",
+      "type": "Location_LinearDistance",
+      "faces": [
+       2,
+       7,
+       12
+      ],
+      "text": "28"
+     }
+    ],
+    "open": false
+   },
+   {
+    "id": "length:planes:2-5.9",
+    "kind": "length",
+    "feature": "planes:2-5.9",
+    "scope": "feature",
+    "faces": [
+     5,
+     9
+    ],
+    "state": "stated",
+    "value": "8",
+    "requirements": [
+     {
+      "number": "#7",
+      "kind": "dimension",
+      "type": "Location_LinearDistance",
+      "faces": [
+       2,
+       5,
+       9
+      ],
+      "text": "8"
+     }
+    ],
+    "open": false
+   },
+   {
+    "id": "length:planes:6-11",
+    "kind": "length",
+    "feature": "planes:6-11",
+    "scope": "feature",
+    "faces": [
+     11
+    ],
+    "state": "stated",
+    "value": "12.3",
+    "requirements": [
+     {
+      "number": "#10",
+      "kind": "dimension",
+      "type": "Location_LinearDistance",
+      "faces": [
+       6,
+       11
+      ],
+      "text": "12.3"
+     }
+    ],
+    "open": false
+   },
+   {
+    "id": "length:planes:6-13",
+    "kind": "length",
+    "feature": "planes:6-13",
+    "scope": "feature",
+    "faces": [
+     13
+    ],
+    "state": "stated",
+    "value": "32.3",
+    "requirements": [
+     {
+      "number": "#11",
+      "kind": "dimension",
+      "type": "Location_LinearDistance",
+      "faces": [
+       6,
+       13
+      ],
+      "text": "32.3"
+     }
+    ],
+    "open": false
+   },
+   {
+    "id": "length:planes:6-8",
+    "kind": "length",
+    "feature": "planes:6-8",
+    "scope": "feature",
+    "faces": [
+     8
+    ],
+    "state": "stated",
+    "value": "20",
+    "requirements": [
+     {
+      "number": "#8",
+      "kind": "dimension",
+      "type": "Location_LinearDistance",
+      "faces": [
+       6,
+       8
+      ],
+      "text": "20"
+     }
+    ],
+    "open": false
+   }
+  ],
+  "file_pmi": [],
+  "decided_none": [
+   "part.coating",
+   "part.heat_treatment",
+   "part.notes"
+  ]
  },
  "characteristics": [
   {

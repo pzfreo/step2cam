@@ -13,293 +13,694 @@
    "area": 4346.9911787194815,
    "centroid": [
     0.257324,
-    -0.0,
-    12.0
+    0,
+    12
    ],
    "direction": [
-    0.0,
-    0.0,
-    1.0
-   ]
+    0,
+    0,
+    1
+   ],
+   "plane": {
+    "normal": [
+     0,
+     0,
+     1
+    ],
+    "point": [
+     -40,
+     -30,
+     12
+    ]
+   }
   },
   {
    "id": 1,
    "kind": "cone",
-   "area": 75.52900994869026,
+   "area": 75.52900994865439,
    "centroid": [
-    -20.0,
-    -0.0,
+    -20,
+    0,
     11.509804
    ],
    "direction": [
-    0.0,
-    0.0,
-    1.0
+    0,
+    0,
+    1
    ],
    "origin": [
-    -20.0,
-    0.0,
-    11.0
+    -20,
+    0,
+    11
    ]
   },
   {
    "id": 2,
    "kind": "plane",
-   "area": 720.0000000000002,
+   "area": 720,
    "centroid": [
-    -40.0,
-    -0.0,
-    6.0
+    -40,
+    0,
+    6
    ],
    "direction": [
-    -1.0,
-    -0.0,
-    -0.0
-   ]
+    -1,
+    0,
+    0
+   ],
+   "plane": {
+    "normal": [
+     -1,
+     0,
+     0
+    ],
+    "point": [
+     -40,
+     -30,
+     0
+    ]
+   }
   },
   {
    "id": 3,
    "kind": "plane",
-   "area": 960.0000000000001,
+   "area": 959.9999999999999,
    "centroid": [
-    0.0,
-    30.0,
-    6.0
+    0,
+    30,
+    6
    ],
    "direction": [
-    0.0,
-    1.0,
-    0.0
-   ]
+    0,
+    1,
+    0
+   ],
+   "plane": {
+    "normal": [
+     0,
+     1,
+     0
+    ],
+    "point": [
+     -40,
+     30,
+     0
+    ]
+   }
   },
   {
    "id": 4,
    "kind": "plane",
-   "area": 960.0000000000001,
+   "area": 959.9999999999999,
    "centroid": [
-    0.0,
-    -30.0,
-    6.0
+    0,
+    -30,
+    6
    ],
    "direction": [
-    -0.0,
-    -1.0,
-    -0.0
-   ]
+    0,
+    -1,
+    0
+   ],
+   "plane": {
+    "normal": [
+     0,
+     -1,
+     0
+    ],
+    "point": [
+     -40,
+     -30,
+     0
+    ]
+   }
   },
   {
    "id": 5,
    "kind": "plane",
-   "area": 720.0000000000002,
+   "area": 720,
    "centroid": [
-    40.0,
-    -0.0,
-    6.0
+    40,
+    0,
+    6
    ],
    "direction": [
-    1.0,
-    0.0,
-    0.0
-   ]
+    1,
+    0,
+    0
+   ],
+   "plane": {
+    "normal": [
+     1,
+     0,
+     0
+    ],
+    "point": [
+     40,
+     -30,
+     0
+    ]
+   }
   },
   {
    "id": 6,
    "kind": "plane",
-   "area": 16.970562748477143,
+   "area": 16.970562748477146,
    "centroid": [
-    20.0,
+    20,
     4.5,
     11.5
    ],
    "direction": [
-    0.0,
+    0,
     -0.707106781,
     0.707106781
-   ]
+   ],
+   "plane": {
+    "normal": [
+     5.911709633987217e-18,
+     -0.7071067811865476,
+     0.7071067811865476
+    ],
+    "point": [
+     26,
+     4.5,
+     11.5
+    ]
+   }
   },
   {
    "id": 7,
    "kind": "cone",
-   "area": 19.992973221711658,
+   "area": 19.99297322171165,
    "centroid": [
     28.876578,
-    -0.0,
+    0,
     11.518519
    ],
    "direction": [
-    0.0,
-    0.0,
-    1.0
+    0,
+    0,
+    1
    ],
    "origin": [
-    26.0,
-    0.0,
-    11.0
+    26,
+    0,
+    11
    ]
   },
   {
    "id": 8,
    "kind": "cone",
-   "area": 19.992973221711658,
+   "area": 19.992973221703004,
    "centroid": [
     11.123422,
-    0.0,
+    0,
     11.518519
    ],
    "direction": [
-    0.0,
-    0.0,
-    1.0
+    0,
+    0,
+    1
    ],
    "origin": [
-    14.0,
-    0.0,
-    11.0
+    14,
+    0,
+    11
    ]
   },
   {
    "id": 9,
    "kind": "plane",
-   "area": 16.970562748477143,
+   "area": 16.970562748470407,
    "centroid": [
-    20.0,
+    20,
     -4.5,
     11.5
    ],
    "direction": [
-    0.0,
+    0,
     0.707106781,
     0.707106781
-   ]
+   ],
+   "plane": {
+    "normal": [
+     5.911709633987217e-18,
+     0.7071067811865476,
+     0.7071067811865476
+    ],
+    "point": [
+     14,
+     -4.5,
+     11.5
+    ]
+   }
   },
   {
    "id": 10,
    "kind": "cylinder",
-   "area": 552.9203070318039,
+   "area": 552.9203070318035,
    "centroid": [
-    -20.0,
-    -0.0,
+    -20,
+    0,
     5.5
    ],
    "direction": [
-    0.0,
-    0.0,
-    1.0
+    0,
+    0,
+    1
    ],
    "origin": [
-    -20.0,
-    0.0,
-    -1.0
+    -20,
+    0,
+    -1
    ],
-   "radius": 8.0
+   "radius": 8,
+   "axis": {
+    "point": [
+     -20,
+     0,
+     -1
+    ],
+    "direction": [
+     0,
+     0,
+     1
+    ],
+    "radius": 8
+   }
   },
   {
    "id": 11,
    "kind": "plane",
-   "area": 4452.672587712817,
+   "area": 4452.672587712806,
    "centroid": [
     0.246128,
-    0.0,
-    0.0
+    0,
+    0
    ],
    "direction": [
-    -0.0,
-    -0.0,
-    -1.0
-   ]
+    0,
+    0,
+    -1
+   ],
+   "plane": {
+    "normal": [
+     0,
+     0,
+     -1
+    ],
+    "point": [
+     -40,
+     -30,
+     0
+    ]
+   }
   },
   {
    "id": 12,
    "kind": "plane",
-   "area": 132.00000000000003,
+   "area": 132,
    "centroid": [
-    20.0,
-    4.0,
+    20,
+    4,
     5.5
    ],
    "direction": [
-    -0.0,
-    -1.0,
-    -0.0
-   ]
+    0,
+    -1,
+    0
+   ],
+   "plane": {
+    "normal": [
+     0,
+     -1,
+     0
+    ],
+    "point": [
+     14,
+     4,
+     -1
+    ]
+   }
   },
   {
    "id": 13,
    "kind": "cylinder",
-   "area": 138.23007675795097,
+   "area": 138.23007675796455,
    "centroid": [
     28.546479,
-    -0.0,
+    0,
     5.5
    ],
    "direction": [
-    0.0,
-    0.0,
-    -1.0
+    0,
+    0,
+    -1
    ],
    "origin": [
-    26.0,
-    0.0,
-    -1.0
+    26,
+    0,
+    -1
    ],
-   "radius": 4.0
+   "radius": 4,
+   "axis": {
+    "point": [
+     26,
+     0,
+     -1
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "radius": 4
+   }
   },
   {
    "id": 14,
    "kind": "cylinder",
-   "area": 138.23007675795097,
+   "area": 138.2300767579463,
    "centroid": [
     11.453521,
-    0.0,
+    0,
     5.5
    ],
    "direction": [
-    0.0,
-    0.0,
-    -1.0
+    0,
+    0,
+    -1
    ],
    "origin": [
-    14.0,
-    0.0,
-    -1.0
+    14,
+    0,
+    -1
    ],
-   "radius": 4.0
+   "radius": 4,
+   "axis": {
+    "point": [
+     14,
+     0,
+     -1
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "radius": 4
+   }
   },
   {
    "id": 15,
    "kind": "plane",
-   "area": 132.00000000000003,
+   "area": 131.99999999999093,
    "centroid": [
-    20.0,
-    -4.0,
+    20,
+    -4,
     5.5
    ],
    "direction": [
-    0.0,
-    1.0,
-    0.0
-   ]
+    0,
+    1,
+    0
+   ],
+   "plane": {
+    "normal": [
+     0,
+     1,
+     0
+    ],
+    "point": [
+     20,
+     -4,
+     -1
+    ]
+   }
   }
  ],
+ "datum_candidates": {
+  "turned": null,
+  "axes": [
+   {
+    "faces": [
+     10
+    ],
+    "diameter": 16,
+    "area": 552.9203070318035,
+    "origin": [
+     -20,
+     0,
+     0
+    ],
+    "direction": [
+     0,
+     0,
+     1
+    ]
+   },
+   {
+    "faces": [
+     13
+    ],
+    "diameter": 8,
+    "area": 138.23007675796455,
+    "origin": [
+     26,
+     0,
+     0
+    ],
+    "direction": [
+     0,
+     0,
+     1
+    ]
+   },
+   {
+    "faces": [
+     14
+    ],
+    "diameter": 8,
+    "area": 138.2300767579463,
+    "origin": [
+     14,
+     0,
+     0
+    ],
+    "direction": [
+     0,
+     0,
+     1
+    ]
+   }
+  ],
+  "planes": [
+   {
+    "faces": [
+     11
+    ],
+    "normal": [
+     0,
+     0,
+     -1
+    ],
+    "offset": 0,
+    "area": 4452.672587712806,
+    "face_areas": [
+     4452.672587712806
+    ],
+    "recess": false,
+    "recess_faces": [],
+    "at_open_end": []
+   },
+   {
+    "faces": [
+     0
+    ],
+    "normal": [
+     0,
+     0,
+     1
+    ],
+    "offset": 12,
+    "area": 4346.9911787194815,
+    "face_areas": [
+     4346.9911787194815
+    ],
+    "recess": false,
+    "recess_faces": [],
+    "at_open_end": []
+   },
+   {
+    "faces": [
+     3
+    ],
+    "normal": [
+     0,
+     1,
+     0
+    ],
+    "offset": 30,
+    "area": 959.9999999999999,
+    "face_areas": [
+     959.9999999999999
+    ],
+    "recess": false,
+    "recess_faces": [],
+    "at_open_end": []
+   },
+   {
+    "faces": [
+     4
+    ],
+    "normal": [
+     0,
+     -1,
+     0
+    ],
+    "offset": 30,
+    "area": 959.9999999999999,
+    "face_areas": [
+     959.9999999999999
+    ],
+    "recess": false,
+    "recess_faces": [],
+    "at_open_end": []
+   },
+   {
+    "faces": [
+     2
+    ],
+    "normal": [
+     -1,
+     0,
+     0
+    ],
+    "offset": 40,
+    "area": 720,
+    "face_areas": [
+     720
+    ],
+    "recess": false,
+    "recess_faces": [],
+    "at_open_end": []
+   },
+   {
+    "faces": [
+     5
+    ],
+    "normal": [
+     1,
+     0,
+     0
+    ],
+    "offset": 40,
+    "area": 720,
+    "face_areas": [
+     720
+    ],
+    "recess": false,
+    "recess_faces": [],
+    "at_open_end": []
+   },
+   {
+    "faces": [
+     12
+    ],
+    "normal": [
+     0,
+     -1,
+     0
+    ],
+    "offset": -4,
+    "area": 132,
+    "face_areas": [
+     132
+    ],
+    "recess": true,
+    "recess_faces": [
+     12
+    ],
+    "at_open_end": []
+   },
+   {
+    "faces": [
+     15
+    ],
+    "normal": [
+     0,
+     1,
+     0
+    ],
+    "offset": -4,
+    "area": 131.99999999999093,
+    "face_areas": [
+     131.99999999999093
+    ],
+    "recess": true,
+    "recess_faces": [
+     15
+    ],
+    "at_open_end": []
+   },
+   {
+    "faces": [
+     6
+    ],
+    "normal": [
+     5.911709633987217e-18,
+     -0.7071067811865476,
+     0.7071067811865476
+    ],
+    "offset": 4.949747468305832,
+    "area": 16.970562748477146,
+    "face_areas": [
+     16.970562748477146
+    ],
+    "recess": false,
+    "recess_faces": [],
+    "at_open_end": []
+   },
+   {
+    "faces": [
+     9
+    ],
+    "normal": [
+     5.911709633987217e-18,
+     0.7071067811865476,
+     0.7071067811865476
+    ],
+    "offset": 4.949747468305832,
+    "area": 16.970562748470407,
+    "face_areas": [
+     16.970562748470407
+    ],
+    "recess": false,
+    "recess_faces": [],
+    "at_open_end": []
+   }
+  ]
+ },
  "features": [
   {
    "id": "chamfers:9",
    "family": "chamfers",
    "record": {
     "axis": "x",
-    "leg1": 1.0,
-    "leg2": 1.0,
-    "angle": 45.0,
+    "leg1": 1,
+    "leg2": 1,
+    "angle": 45,
     "at": [
-     20.0,
+     20,
      -4.5,
      11.5
     ],
     "turned": false,
     "corner": [
-     20.0,
-     -4.0,
-     12.0
+     20,
+     -4,
+     12
     ],
     "leg1_direction": null,
     "leg2_direction": null,
@@ -316,19 +717,19 @@
    "family": "chamfers",
    "record": {
     "axis": "x",
-    "leg1": 1.0,
-    "leg2": 1.0,
-    "angle": 45.0,
+    "leg1": 1,
+    "leg2": 1,
+    "angle": 45,
     "at": [
-     20.0,
+     20,
      4.5,
      11.5
     ],
     "turned": false,
     "corner": [
-     20.0,
-     4.0,
-     12.0
+     20,
+     4,
+     12
     ],
     "leg1_direction": null,
     "leg2_direction": null,
@@ -345,21 +746,45 @@
    "family": "holes",
    "record": {
     "axis": [
-     0.0,
-     0.0,
-     -1.0
+     0,
+     0,
+     -1
     ],
     "location": [
-     -20.0,
-     0.0,
-     11.0
+     -20,
+     0,
+     11
     ],
-    "diameter": 16.0,
-    "depth": 11.0,
+    "diameter": 16,
+    "depth": 11,
     "bottom": "through",
     "cbore": null,
     "spotface": null,
-    "csink": null
+    "csink": null,
+    "mouth_chamfers": [
+     {
+      "axis": [
+       0,
+       0,
+       -1
+      ],
+      "location": [
+       -20,
+       0,
+       12
+      ],
+      "diameter": 16,
+      "size": 1,
+      "depth": 1,
+      "angle": 45,
+      "faces": [
+       1
+      ]
+     }
+    ],
+    "bore_faces": [
+     10
+    ]
    },
    "faces": [
     10
@@ -371,26 +796,45 @@
    "record": {
     "width_axis": "y",
     "long_axis": "x",
-    "width": 8.0,
-    "length": 20.0,
-    "w_center": 0.0,
-    "lo": 10.0,
-    "hi": 30.0,
-    "d_lo": 0.0,
-    "d_hi": 11.0,
+    "width": 8,
+    "length": 20,
+    "w_center": 0,
+    "lo": 10,
+    "hi": 30,
+    "d_lo": 0,
+    "d_hi": 11,
     "body_key": [
-     -40.0,
-     -30.0,
-     0.0,
-     40.0,
-     30.0,
-     12.0,
+     -40,
+     -30,
+     0,
+     40,
+     30,
+     12,
      53380.2775456,
      13402.5003089
     ],
-    "end_radius": 4.0,
+    "end_radius": 4,
     "corner_radius": null,
-    "source": null
+    "wall_faces": [
+     12,
+     15
+    ],
+    "end_lo": [
+     10,
+     0,
+     5.5
+    ],
+    "end_hi": [
+     30,
+     0,
+     5.5
+    ],
+    "source": null,
+    "end_direction": [
+     1,
+     0,
+     0
+    ]
    },
    "faces": [
     12,
@@ -404,35 +848,35 @@
   "frame": {
    "origin": [
     0.2465793620199225,
-    1.8970383784458732e-16,
+    1.8972814677116452e-16,
     5.99449850982823
    ],
    "x": [
-    1.0,
-    -0.0,
-    -0.0
+    1,
+    0,
+    0
    ],
    "y": [
-    0.0,
-    1.0,
-    0.0
+    0,
+    1,
+    0
    ],
    "z": [
-    0.0,
-    0.0,
-    1.0
+    0,
+    0,
+    1
    ],
    "gauge": "orthogonal"
   },
   "bounds": [
    [
     -40.24657936201992,
-    -30.0,
+    -30,
     -5.99449850982823
    ],
    [
     39.75342063798008,
-    30.0,
+    30,
     6.00550149017177
    ]
   ],
@@ -446,23 +890,24 @@
      "body": 0,
      "at": [
       -20.246579362,
-      0.0,
+      0,
       5.0055014902
      ],
      "plane": false
     },
     "direction": [
-     0.0,
-     0.0,
-     -1.0
+     0,
+     0,
+     -1
     ],
-    "diameter": 16.0,
+    "diameter": 16,
     "depth": null,
-    "traversal": 11.0,
+    "traversal": 11,
     "bottom": "through",
     "details": []
    }
   ],
+  "sizes": [],
   "patterns": [],
   "planes": [
    {
@@ -473,8 +918,8 @@
      ],
      "body": 0,
      "at": [
-      0.0,
-      0.0,
+      0,
+      0,
       6.00550149017177
      ],
      "plane": true
@@ -491,8 +936,8 @@
      "body": 0,
      "at": [
       -40.24657936201992,
-      0.0,
-      0.0
+      0,
+      0
      ],
      "plane": true
     },
@@ -507,9 +952,9 @@
      ],
      "body": 0,
      "at": [
-      0.0,
-      30.0,
-      0.0
+      0,
+      30,
+      0
      ],
      "plane": true
     },
@@ -524,9 +969,9 @@
      ],
      "body": 0,
      "at": [
-      0.0,
-      -30.0,
-      0.0
+      0,
+      -30,
+      0
      ],
      "plane": true
     },
@@ -542,8 +987,8 @@
      "body": 0,
      "at": [
       39.75342063798008,
-      0.0,
-      0.0
+      0,
+      0
      ],
      "plane": true
     },
@@ -558,8 +1003,8 @@
      ],
      "body": 0,
      "at": [
-      0.0,
-      0.0,
+      0,
+      0,
       -5.99449850982823
      ],
      "plane": true
@@ -575,9 +1020,9 @@
      ],
      "body": 0,
      "at": [
-      0.0,
-      4.0,
-      0.0
+      0,
+      4,
+      0
      ],
      "plane": true
     },
@@ -592,9 +1037,9 @@
      ],
      "body": 0,
      "at": [
-      0.0,
-      -4.0,
-      0.0
+      0,
+      -4,
+      0
      ],
      "plane": true
     },
@@ -602,10 +1047,49 @@
     "body": 0
    }
   ],
+  "ends": [],
+  "inclined": [],
+  "inclined_levels": [],
   "steps": {
    "axis": 2,
    "heights": [],
-   "shoulders": []
+   "shoulders": [
+    {
+     "support": {
+      "feature": "plane:15",
+      "faces": [
+       15
+      ],
+      "body": 0,
+      "at": [
+       0,
+       -4,
+       0
+      ],
+      "plane": true
+     },
+     "axis": 1,
+     "body": 0
+    },
+    {
+     "support": {
+      "feature": "plane:12",
+      "faces": [
+       12
+      ],
+      "body": 0,
+      "at": [
+       0,
+       4,
+       0
+      ],
+      "plane": true
+     },
+     "axis": 1,
+     "body": 0
+    }
+   ],
+   "floors": []
   },
   "cartesian_envelope": true,
   "deferred": [
@@ -637,6 +1121,8 @@
   "datums": [],
   "round_axes": [],
   "specified": [],
+  "contracts": [],
+  "positioned": [],
   "policy": {
    "origins": [
     "automatic",
@@ -644,9 +1130,270 @@
     "automatic"
    ],
    "general_tolerance": true,
-   "references": false
+   "references": false,
+   "draft_angle_max_deg": 5
   }
  },
  "existing": [],
- "part": {}
+ "part": {},
+ "table": {
+  "rows": [
+   {
+    "id": "part.material",
+    "kind": "part.material",
+    "feature": "part",
+    "scope": "part",
+    "faces": [],
+    "state": "gap",
+    "suggestion": null,
+    "open": true
+   },
+   {
+    "id": "part.general_tolerance",
+    "kind": "part.general_tolerance",
+    "feature": "part",
+    "scope": "part",
+    "faces": [],
+    "state": "gap",
+    "suggestion": "ISO 2768-m",
+    "open": true
+   },
+   {
+    "id": "part.surface_finish",
+    "kind": "part.surface_finish",
+    "feature": "part",
+    "scope": "part",
+    "faces": [],
+    "state": "gap",
+    "suggestion": "Ra 3.2",
+    "open": true
+   },
+   {
+    "id": "part.coating",
+    "kind": "part.coating",
+    "feature": "part",
+    "scope": "part",
+    "faces": [],
+    "state": "gap",
+    "suggestion": "None (as machined)",
+    "open": false
+   },
+   {
+    "id": "part.heat_treatment",
+    "kind": "part.heat_treatment",
+    "feature": "part",
+    "scope": "part",
+    "faces": [],
+    "state": "gap",
+    "suggestion": "None",
+    "open": false
+   },
+   {
+    "id": "part.edges",
+    "kind": "part.edges",
+    "feature": "part",
+    "scope": "part",
+    "faces": [],
+    "state": "gap",
+    "suggestion": "Break sharp edges 0.2 max",
+    "open": true
+   },
+   {
+    "id": "part.notes",
+    "kind": "part.notes",
+    "feature": "part",
+    "scope": "part",
+    "faces": [],
+    "state": "gap",
+    "suggestion": [],
+    "open": false
+   },
+   {
+    "id": "hole.function:holes:10",
+    "kind": "hole.function",
+    "feature": "holes:10",
+    "scope": "feature",
+    "faces": [
+     10
+    ],
+    "state": "gap",
+    "suggestion": "general",
+    "open": true
+   },
+   {
+    "id": "datum.A",
+    "kind": "datum.A",
+    "feature": "datum.A",
+    "scope": "feature",
+    "faces": [
+     11
+    ],
+    "state": "gap",
+    "suggestion": [
+     11
+    ],
+    "open": true
+   },
+   {
+    "id": "datum.B",
+    "kind": "datum.B",
+    "feature": "datum.B",
+    "scope": "feature",
+    "faces": [
+     3
+    ],
+    "state": "gap",
+    "suggestion": [
+     3
+    ],
+    "open": true
+   },
+   {
+    "id": "datum.C",
+    "kind": "datum.C",
+    "feature": "datum.C",
+    "scope": "feature",
+    "faces": [
+     2
+    ],
+    "state": "gap",
+    "suggestion": [
+     2
+    ],
+    "open": true
+   },
+   {
+    "id": "datum.A.flatness",
+    "kind": "datum.A.flatness",
+    "feature": "datum.A",
+    "scope": "feature",
+    "faces": [
+     11
+    ],
+    "state": "gap",
+    "suggestion": "none",
+    "open": false
+   },
+   {
+    "id": "datum.B.control",
+    "kind": "datum.B.control",
+    "feature": "datum.B",
+    "scope": "feature",
+    "faces": [
+     3
+    ],
+    "state": "gap",
+    "suggestion": "none",
+    "open": false
+   },
+   {
+    "id": "datum.C.control",
+    "kind": "datum.C.control",
+    "feature": "datum.C",
+    "scope": "feature",
+    "faces": [
+     2
+    ],
+    "state": "gap",
+    "suggestion": "none",
+    "open": false
+   },
+   {
+    "id": "part.process",
+    "kind": "part.process",
+    "feature": "part",
+    "scope": "part",
+    "faces": [],
+    "state": "gap",
+    "suggestion": "machined",
+    "open": false
+   },
+   {
+    "id": "length:planes:0-11",
+    "kind": "length",
+    "feature": "planes:0-11",
+    "scope": "feature",
+    "faces": [
+     0
+    ],
+    "state": "gap",
+    "suggestion": "12 ±0.2 from A",
+    "open": true
+   },
+   {
+    "id": "location:holes:2-10",
+    "kind": "location",
+    "feature": "holes:2-10",
+    "scope": "feature",
+    "faces": [
+     10
+    ],
+    "state": "gap",
+    "suggestion": "20 ±0.2 from C",
+    "open": true
+   },
+   {
+    "id": "length:planes:2-5",
+    "kind": "length",
+    "feature": "planes:2-5",
+    "scope": "feature",
+    "faces": [
+     5
+    ],
+    "state": "gap",
+    "suggestion": "80 ±0.3 from C",
+    "open": true
+   },
+   {
+    "id": "location:holes:3-10",
+    "kind": "location",
+    "feature": "holes:3-10",
+    "scope": "feature",
+    "faces": [
+     10
+    ],
+    "state": "gap",
+    "suggestion": "30 ±0.2 from B",
+    "open": true
+   },
+   {
+    "id": "length:planes:3-12",
+    "kind": "length",
+    "feature": "planes:3-12",
+    "scope": "feature",
+    "faces": [
+     12
+    ],
+    "state": "gap",
+    "suggestion": "26 ±0.2 from B",
+    "open": true
+   },
+   {
+    "id": "length:planes:3-15",
+    "kind": "length",
+    "feature": "planes:3-15",
+    "scope": "feature",
+    "faces": [
+     15
+    ],
+    "state": "gap",
+    "suggestion": "34 ±0.3 from B",
+    "open": true
+   },
+   {
+    "id": "length:planes:3-4",
+    "kind": "length",
+    "feature": "planes:3-4",
+    "scope": "feature",
+    "faces": [
+     3
+    ],
+    "state": "gap",
+    "suggestion": "60 ±0.3 from face 4",
+    "open": true
+   }
+  ],
+  "file_pmi": [],
+  "decided_none": []
+ }
 }

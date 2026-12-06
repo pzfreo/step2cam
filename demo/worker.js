@@ -1,6 +1,6 @@
 // Everything happens here, in the visitor's browser: specify-pmi recognises the features,
 // step2cam plans them and camlib makes and checks the toolpaths. Nothing is uploaded.
-import initSpecify, { IntentEngine } from "./specify/specify_core_wasm.js";
+import initSpecify, { IntentEngine } from "./specify/specify_pmi_wasm.js";
 import initCam, { process, postSetup, lastPanic } from "./step2cam/step2cam.js";
 
 import { NOT_FEATURES, operationName } from "./report.js";
@@ -9,7 +9,7 @@ import { NOT_FEATURES, operationName } from "./report.js";
 // cached copy from an earlier deploy is never paired with this one's code.
 const stamp = new URL(import.meta.url).search;
 const wasm = (path) => ({ module_or_path: new URL(`${path}${stamp}`, import.meta.url) });
-const ready = Promise.all([initSpecify(wasm("./specify/specify_core_wasm_bg.wasm")), initCam(wasm("./step2cam/step2cam_bg.wasm"))]);
+const ready = Promise.all([initSpecify(wasm("./specify/specify_pmi_wasm_bg.wasm")), initCam(wasm("./step2cam/step2cam_bg.wasm"))]);
 const libraries = new Map();
 function loadLibrary(url) {
   if (!libraries.has(url)) {

@@ -1,16 +1,16 @@
-// The Rust tests read frozen specify-core output. This checks that output is still what the
-// specify-core release the site ships writes for these parts, so the frozen fixtures cannot drift
+// The Rust tests read frozen specify-pmi output. This checks that output is still what the
+// specify-pmi release the site ships writes for these parts, so the frozen fixtures cannot drift
 // away from the real link.
 //
-//   node tests/specify-link.mjs <directory of the unpacked specify-core wasm package>
+//   node tests/specify-link.mjs <directory of the unpacked specify-pmi wasm package>
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 const pkg = path.resolve(process.argv[2]);
-const { default: init, IntentEngine } = await import(pathToFileURL(path.join(pkg, "specify_core_wasm.js")));
-await init({ module_or_path: fs.readFileSync(path.join(pkg, "specify_core_wasm_bg.wasm")) });
+const { default: init, IntentEngine } = await import(pathToFileURL(path.join(pkg, "specify_pmi_wasm.js")));
+await init({ module_or_path: fs.readFileSync(path.join(pkg, "specify_pmi_wasm_bg.wasm")) });
 
 const fixtures = new URL("./fixtures/", import.meta.url);
 const read = (name) => fs.readFileSync(new URL(name, fixtures));
@@ -68,7 +68,7 @@ for (const [step, stem] of [
       : []),
   ];
   assert.equal(found.length, 0, `${step}: ${found.length} differences:\n${found.slice(0, 20).join("\n")}`);
-  console.log(`${step}: the frozen analysis and mesh are what specify-core writes`);
+  console.log(`${step}: the frozen analysis and mesh are what specify-pmi writes`);
 }
 
 assert.throws(() => IntentEngine.parts("nonsense.step", new TextEncoder().encode("not a STEP file")));
