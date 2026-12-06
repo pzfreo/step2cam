@@ -60,7 +60,7 @@ fn what_is_not_cut_is_said_to_be_not_cut() {
     let plan = &out["plan"];
     let skipped = plan["skipped"].as_array().unwrap();
     let rounds = skipped.iter().filter(|s| s["reason"].as_str().unwrap().contains("r0.8 edge round")).count();
-    assert_eq!(rounds, 10); // the bottom edges
+    assert_eq!(rounds, 12); // the bottom edges (two more than 0.1.12 found: the slot ends' corner tori)
     // The outline's r5 corners are walls, which roughing follows; the slot's walls are the slot's.
     let covered: Vec<&str> = plan["covered_by_roughing"].as_array().unwrap().iter().map(|c| c.as_str().unwrap()).collect();
     assert_eq!(covered, ["fillets:15", "fillets:1", "fillets:37", "fillets:4"]);
@@ -93,7 +93,7 @@ fn the_top_edges_are_chamfered_where_they_meet_the_round_and_never_inside_it() {
     let chamfer = ops.iter().find(|o| o["kind"] == "edge_chamfer").expect("a chamfer");
     assert_eq!(chamfer["boundaries"], "all");
     assert_eq!(chamfer["width"], 0.4686);
-    assert_eq!(chamfer["features"].as_array().unwrap().len(), 10);
+    assert_eq!(chamfer["features"].as_array().unwrap().len(), 12); // 0.4.0 also finds the four r0.8 corner tori at the slot ends
     // Outer wall X102 in the setup, top Z-1. The cone (⌀0.5 tip, 90°) touches the wall 0.4686 below
     // the top from outside: its axis is tip radius + 0.5 clearance out, its tip 0.9686 below the top.
     let points = fed_points(&out, &|m| m["tool"] == "cm6");
