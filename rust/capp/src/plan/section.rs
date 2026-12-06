@@ -58,7 +58,16 @@ pub(super) fn slice(triangles: &[Tri], ranges: &[Value], z: f64) -> Option<Vec<V
             };
             used[next] = true;
             let c = cuts[next];
-            chain.push(if close(c.0, end) { c } else { (c.1, c.0, c.2) });
+            // Each end meets the next start exactly, not just within MEET: the two come from
+            // different triangles and differ in their last bits, and a ray cast through that gap
+            // (a probe level with a mesh vertex, as on a symmetry line) would count neither segment.
+            chain.push(if close(c.0, end) { (end, c.1, c.2) } else { (end, c.0, c.2) });
+        }
+        // And the last end meets the first start, for the same reason.
+        if let Some(first) = chain.first().map(|c| c.0) {
+            if let Some(last) = chain.last_mut() {
+                last.1 = first;
+            }
         }
         loops.push(chain);
     }
