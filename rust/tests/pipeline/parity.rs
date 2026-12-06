@@ -200,6 +200,7 @@ fn the_plates_job_runs_in_camlib() {
 /// The plate with its ⌀4.2 hole answered as tapped M5.
 fn tapped_plate() -> Value {
     let mut analysis = json("tests/fixtures/plate.analysis.json");
+    analysis["table"] = serde_json::json!({"rows": []});
     analysis["resume"] = serde_json::json!({"answers": {"hole.function:holes:12": "tapped:M5"}});
     analysis
 }

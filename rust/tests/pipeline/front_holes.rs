@@ -20,7 +20,8 @@ fn complex_front_threads_run_with_real_entry_clearance() {
     // The drawing asks for at least 8.5 mm of full thread (hole.full_thread), which no tap in
     // these libraries can reach in the 10 mm hole: only the Carvera's long thread mill cuts it.
     let analysis = read("../tests/fixtures/synthetic/stepped-plate.analysis.json");
-    assert_eq!(analysis["resume"]["answers"]["hole.full_thread:hole_patterns.set:48.49.57.58"], "8.5");
+    let note = analysis["existing"].as_array().unwrap().iter().find(|e| e["type"] == "internal thread").unwrap();
+    assert_eq!(note["full_thread"], 8.5);
     for path in ["../demo/tools.json", "../libraries/haas-vf2.json", "../libraries/linuxcnc-vmc.json"] {
         let (out, thread) = front_thread(&analysis, path);
         if path != "../demo/tools.json" {
@@ -59,7 +60,7 @@ fn without_a_full_thread_answer_the_haas_tap_cuts_the_default_shorter() {
     // Review M7: the default 8.5 mm full thread left no room for the form C tap's lead; tapM3
     // cuts 10 - (3 + 1) × 0.5 = 8 mm of it, and the job taps both holes.
     let mut analysis = read("../tests/fixtures/synthetic/stepped-plate.analysis.json");
-    analysis["resume"]["answers"].as_object_mut().unwrap().remove("hole.full_thread:hole_patterns.set:48.49.57.58");
+    analysis["existing"].as_array_mut().unwrap().iter_mut().find(|e| e["type"] == "internal thread").unwrap().as_object_mut().unwrap().remove("full_thread");
     let (out, thread) = front_thread(&analysis, "../libraries/haas-vf2.json");
     let thread = thread.unwrap_or_else(|| panic!("{}", out["log"]));
     assert_eq!(thread["tool"], "tapM3", "{}", thread["tool_note"]);

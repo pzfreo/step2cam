@@ -31,12 +31,12 @@ fn function(analysis: &Value, row: &Value, out: &mut Map<String, Value>) -> Opti
         if let Some(depth) = size(&thread["full_thread"]) {
             out.entry(format!("hole.full_thread:{target}")).or_insert(json!(depth));
         }
-        return Some(format!("tapped:{}", thread["spec"].as_str().or(thread["designation"].as_str())?));
+        return Some(format!("tapped:{}", thread["designation"].as_str().or(thread["spec"].as_str())?));
     }
     let diameter = parts.iter().find(|p| p["type"] == "Size_Diameter")?;
     Some(match diameter["fit"].as_str() {
         // Specify offers H11 as the clearance fit: a bolt passes through.
-        Some("H11") => "clearance".into(),
+        Some("H11") => "clearance:H11".into(),
         Some(fit) => format!("fit:{fit}"),
         None => "general".into(),
     })

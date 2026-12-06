@@ -126,6 +126,7 @@ fn the_log_says_what_was_found_and_what_was_not_compared() {
 
 fn threaded(plate: &str) -> Value {
     let mut analysis = fixture(&format!("{plate}.analysis.json"));
+    analysis["table"] = json!({"rows": []});
     analysis["resume"] = json!({"answers": {"hole.function:holes:12": "tapped:M5"}});
     analysis
 }

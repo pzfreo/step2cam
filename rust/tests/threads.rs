@@ -5,6 +5,7 @@ use serde_json::{Value, json};
 
 fn plate(answers: Value) -> Value {
     let mut analysis = fixture("plate.analysis.json");
+    analysis["table"] = json!({"rows": []}); // the answers below, not what the file's PMI states
     analysis["resume"] = json!({"answers": answers});
     analysis
 }

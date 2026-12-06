@@ -285,6 +285,7 @@ fn helix_milled_holes_are_deferred_while_spots_and_taps_are_thrust() {
     // Supply a tapped M5 hole on the plate using the existing recognised hole.
     let lib = read("libraries/haas-vf2.json");
     let mut analysis = read("tests/fixtures/plate.analysis.json");
+    analysis["table"] = json!({"rows": []});
     analysis["resume"] = json!({"answers":{"part.material":"Aluminium 6082-T6","hole.function:holes:12":"tapped:M5"}});
     let mut plan = capp::plan::plan(&analysis, Some(&read("tests/fixtures/plate.mesh.json")), &Default::default()).unwrap();
     capp::finish(&mut plan, &lib, &[]).unwrap();

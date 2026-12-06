@@ -39,7 +39,7 @@ fn stepped_plate_names_each_requirement_not_acted_on() {
     let mut keys: Vec<&str> = position["requirements"].as_array().unwrap().iter().map(|k| k.as_str().unwrap()).collect();
     keys.sort_unstable();
     assert_eq!(keys, ["hole.position:hole_patterns.rectangle:16.29.35.45", "hole.position:hole_patterns.set:48.49.57.58", "hole.position:holes:36"]);
-    assert_eq!(position["says"], "position not checked: ⌀0.4 on the 4 ⌀4.4 holes (clearance M4); ⌀0.2 on the 2 ⌀2.5 holes (tapped M3); ⌀2 on the ⌀10 hole (fit H7)");
+    assert_eq!(position["says"], "position not checked: ⌀0.4 on the 4 ⌀4.4 holes (clearance H11); ⌀0.2 on the 2 ⌀2.5 holes (tapped M3); ⌀2 on the ⌀10 hole (fit H7)");
     // Acted on: the M3 thread and its full-thread depth, the M4 clearance size, the material;
     // datums and locating are choices; Specify asks no position of the general pattern and
     // writes none.
@@ -94,6 +94,7 @@ fn a_part_with_no_requirements_has_no_such_warning() {
 #[test]
 fn a_fit_on_a_pattern_names_its_holes() {
     let mut analysis = fixture("plate.analysis.json");
+    analysis["table"] = json!({"rows": []}); // only the answer below, not what the file's PMI states
     analysis["resume"] = json!({"answers": {"hole.function:hole_patterns.grid:6.7.8.10.11.13": "fit:H7"}});
     let plan = capp::plan::plan(&analysis, None, &Default::default()).unwrap();
     let fits: Vec<&Value> = plan["decisions"].as_array().unwrap().iter().filter(|d| d["rule"] == "requirement.not_acted_on@1").collect();

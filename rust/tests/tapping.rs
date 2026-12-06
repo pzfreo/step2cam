@@ -82,7 +82,7 @@ fn stepped_m3_chamfer_and_form_predrill_are_checked_with_numbers() {
     // 10 - 2 - 0.5 = 7.5 mm.
     tools["tools"].as_array_mut().unwrap().iter_mut().find(|t| t["type"] == "tap").unwrap()["chamfer_pitches"] = json!(4);
     let mut analysis = fixture("synthetic/stepped-plate.analysis.json");
-    analysis["resume"]["answers"].as_object_mut().unwrap().remove("hole.full_thread:hole_patterns.set:48.49.57.58");
+    analysis["existing"].as_array_mut().unwrap().iter_mut().find(|e| e["type"] == "internal thread").unwrap().as_object_mut().unwrap().remove("full_thread");
     let default = capp::plan::plan(&analysis, None, &Default::default()).unwrap();
     let shortened = finished(&default, &tools);
     assert_eq!(thread(&shortened)["tool"], "tap", "{}", decisions(&shortened));
