@@ -59,7 +59,7 @@ npm ci --ignore-scripts && node tests/report.mjs && node tests/post.mjs
 
 [docs/plan-format.md#tests](docs/plan-format.md#tests) says what each suite covers. To build
 the browser demo, see "The demo" in the README. Feature recognition lives in
-[specify-core](https://github.com/pzfreo/specify-core); if a problem is in recognition, report
+[specify-pmi](https://github.com/pzfreo/specify-pmi) (formerly specify-core); if a problem is in recognition, report
 it there, or here if you aren't sure.
 
 ## Pull requests
