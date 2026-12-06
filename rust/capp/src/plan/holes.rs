@@ -81,14 +81,15 @@ pub(super) fn threads(analysis: &Value, trace: &mut Trace) -> HashMap<String, Th
     let holes: Vec<&&Value> = features.iter().filter(|f| f["family"] == "holes").collect();
     let faces_of = |f: &Value| -> Vec<u64> { f["faces"].as_array().into_iter().flatten().filter_map(Value::as_u64).collect() };
     let mut found = HashMap::new();
-    for (key, value) in analysis["resume"]["answers"].as_object().into_iter().flatten() {
+    let answers = super::answers::answers(analysis);
+    for (key, value) in answers.as_object().into_iter().flatten() {
         let (Some(target), Some(answer)) = (key.strip_prefix("hole.function:"), value.as_str().and_then(|v| v.strip_prefix("tapped:"))) else {
             continue;
         };
         let (spec, inline) = answer.split_once('@').map_or((answer, None), |(a, b)| (a, Some(b)));
         // A full-thread depth answer takes precedence over the tapped answer's own depth, as in
         // specify-pmi; it is text in mm ("8.5" or "8.5 mm").
-        let asked = analysis["resume"]["answers"][format!("hole.full_thread:{target}")].as_str().map(|t| t.trim().trim_end_matches("mm").trim()).filter(|t| !t.is_empty());
+        let asked = answers[format!("hole.full_thread:{target}")].as_str().map(|t| t.trim().trim_end_matches("mm").trim()).filter(|t| !t.is_empty());
         let full = asked.or(inline);
         let Some((major, pitch)) = thread_size(spec) else {
             trace.warn("requirement.thread.unknown_size", target, format!("{target}: tapped {spec} is not a metric size this bridge knows; not threaded"), json!({"features": [target]}));

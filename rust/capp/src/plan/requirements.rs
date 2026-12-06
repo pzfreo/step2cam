@@ -31,7 +31,7 @@ fn named(features: &[Value], id: &str) -> (String, Vec<String>) {
 /// Warns, under `requirement.not_acted_on`, of each requirement the plan does not act on.
 pub(super) fn not_acted_on(analysis: &Value, trace: &mut Trace) {
     const RULE: &str = "requirement.not_acted_on";
-    let answers = &analysis["resume"]["answers"];
+    let answers = &super::answers::answers(analysis);
     let Some(all) = answers.as_object() else { return };
     let features: &[Value] = analysis["features"].as_array().map_or(&[], Vec::as_slice);
     let text = |key: &str| answers[key].as_str().filter(|v| !nothing(v));

@@ -7,6 +7,7 @@ use serde_json::{Value, json};
 use std::cell::OnceCell;
 use std::collections::{BTreeMap, HashMap};
 
+mod answers;
 mod edges;
 mod frame;
 mod holes;
@@ -566,7 +567,7 @@ pub fn build(analysis: &Value, mesh: Option<&Value>, options: &Options) -> Resul
         units: Some("mm".into()),
         source: Some(analysis.get("binding").cloned().unwrap_or(Value::Null)),
         // The material as Specify was told it (part.material); capp::finish places it in a group.
-        material: Some(json!({"specified": analysis["resume"]["answers"]["part.material"].as_str()})),
+        material: Some(json!({"specified": answers::answers(analysis)["part.material"].as_str()})),
         part: Some(model::Box3 { min: rp(part_lo), max: rp(part_hi) }),
         workholding_surface_model: Some(json!(triangles)),
         contact_surface_model: Some(json!(contact)),
