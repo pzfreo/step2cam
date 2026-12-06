@@ -36,7 +36,9 @@ fn specify_cores_materials_fall_in_their_groups() {
 
 fn plate(material: Option<&str>) -> Value {
     let mut analysis = read("tests/fixtures/plate.analysis.json");
-    // The fixture states a material (Aluminium 6082-T6); these tests choose their own, or none.
+    // The fixture states a material (Aluminium 6082-T6), in its PMI table as well as its answers;
+    // these tests choose their own, or none.
+    analysis["table"] = json!({"rows": []});
     analysis["resume"] = match material {
         Some(m) => json!({"answers": {"part.material": m}}),
         None => json!({"answers": {}}),
