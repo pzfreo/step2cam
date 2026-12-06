@@ -13,10 +13,6 @@ pub(super) fn wall_operations(triangles: &[Tri], ranges: &[Value], faces: &HashM
     const ABOVE: f64 = 0.05;
     const SMALLEST: f64 = 0.5; // mm²: less is a sliver between faces, not an outline.
     let distance = |p: (f64, f64), chain: &[Cut]| chain.iter().map(|c| segment_distance(p, c.0, c.1)).fold(f64::MAX, f64::min);
-    // Heights of flat faces: a slice exactly on one cuts through coplanar triangles, and which side of
-    // it the outline is read from then depends on the mesh's last bits (a step's notch is in the
-    // outline or not). Sample beside them instead.
-    let flat_levels: Vec<f64> = triangles.iter().filter(|t| (t[0][2] - t[1][2]).abs() < 1e-6 && (t[0][2] - t[2][2]).abs() < 1e-6).map(|t| t[0][2]).collect();
     let mut finished: Vec<Vec<Cut>> = vec![];
     let mut ops = vec![];
     for (band_at, band) in heights.windows(2).enumerate() {
@@ -24,9 +20,6 @@ pub(super) fn wall_operations(triangles: &[Tri], ranges: &[Value], faces: &HashM
         let (mut had_wall, mut unreadable) = (false, false);
         for fraction in [0.5, 0.25, 0.125] {
             let z = low + (high - low) * fraction;
-            if flat_levels.iter().any(|level| (level - z).abs() < 1e-3) {
-                continue;
-            }
             let (Some(section), Some(cuts)) = (slice(triangles, ranges, z), cuts_at(triangles, ranges, z)) else { continue };
             for chain in &section {
                 let size = area(chain).abs();
