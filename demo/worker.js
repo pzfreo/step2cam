@@ -1,4 +1,4 @@
-// Everything happens here, in the visitor's browser: specify-core recognises the features,
+// Everything happens here, in the visitor's browser: specify-pmi recognises the features,
 // step2cam plans them and camlib makes and checks the toolpaths. Nothing is uploaded.
 import initSpecify, { IntentEngine } from "./specify/specify_core_wasm.js";
 import initCam, { process, postSetup, lastPanic } from "./step2cam/step2cam.js";

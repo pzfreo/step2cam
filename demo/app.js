@@ -1843,7 +1843,7 @@ function show(data) {
   applyFocus(false);
 }
 
-// specify-core, step2cam and camlib all run in this worker, in the visitor's browser.
+// specify-pmi, step2cam and camlib all run in this worker, in the visitor's browser.
 const worker = new Worker("worker.js", { type: "module" });
 let job = 0;
 let openPart = null; // Keep an owned copy: postMessage transfers and detaches its input.

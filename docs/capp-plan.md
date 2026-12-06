@@ -4,7 +4,7 @@ This document describes the design as built (steps 1–6 and the first part of s
 still planned. The proposal it started from is in the history of this file.
 
 Decided (7 November 2026):
-- CAPP reads specify-core's output as it is. It has no feature schema of its own.
+- CAPP reads specify-pmi's output as it is. It has no feature schema of its own.
 - CAPP is a crate in this repository.
 - Rules are JSON for now.
 - The material comes from Specify, and `resources.json` can override it.
@@ -28,15 +28,15 @@ A search in November 2026 found no open-source project that encodes this knowled
 
 ```
 STEP ─► 1. Specify ─► analysis + mesh ─► 2. CAPP ─► plan (traced) ─► 3. Execution ─► toolpaths, checks
-        (specify-core)                    rust/capp                  step2cam: camlib adapter,
+        (specify-pmi)                    rust/capp                  step2cam: camlib adapter,
                                           + resources.json           camlib's simulation and checks
                                                                      (G-code: camlib's posts, not step2cam)
 ```
 
-**1. Specify** (specify-core, unchanged). STEP in; the analysis and the mesh out, in specify-core's
-own formats. Features, faces, their ids and the answers given in Specify are exactly as specify-core
+**1. Specify** (specify-pmi, unchanged). STEP in; the analysis and the mesh out, in specify-pmi's
+own formats. Features, faces, their ids and the answers given in Specify are exactly as specify-pmi
 writes them. The material is Specify's `part.material` answer. The PMI (`haecceity.pmi/1`, whose
-schema specify-core publishes) holds threads, fits, tolerances and surface textures; CAPP reads
+schema specify-pmi publishes) holds threads, fits, tolerances and surface textures; CAPP reads
 threads from the answers today and does not yet read fits or finishes.
 
 **2. CAPP** (`rust/capp`, a crate in this workspace). Pure functions, JSON in and JSON out, no I/O and
@@ -300,12 +300,12 @@ from the planned one without it.
 ## Documents and schemas
 
 step2cam's own documents have JSON Schemas (2020-12) in `schemas/`, and tests validate the shipped
-tool libraries and every fixture's plan against them. Inputs from specify-core are specify-core's;
-its analysis has no published schema yet (`docs/upstream-needs.md`, S1; specify-core#157).
+tool libraries and every fixture's plan against them. Inputs from specify-pmi are specify-pmi's;
+its analysis has no published schema yet (`docs/upstream-needs.md`, S1; specify-pmi#157).
 
 | Document | Schema | Holds |
 |---|---|---|
-| analysis, mesh | specify-core's | Features, faces, answers (threads, material) |
+| analysis, mesh | specify-pmi's | Features, faces, answers (threads, material) |
 | resources (`demo/tools.json`) | `resources-1` | The machine, the tools, shop policy values, `overrides`, and per tool optional `cutting_data` by ISO 513 group |
 | plan | `plan-1` | Setups and operations (each with `tool`, `tool_note`, `technology`, `iso14649`, `because`), `material`, `skipped`, `warnings`, `decisions`, `rulebase` |
 
@@ -320,7 +320,7 @@ rulebase/
   rules.json                     every rule: id, version, stage, rationale, sources, code, data
   reference/
     iso261-coarse-pitch.json     ISO 261 coarse pitches (two public sources)
-    full-thread.json             specify-core's default minimum full thread, as a formula
+    full-thread.json             specify-pmi's default minimum full thread, as a formula
     iso14649-names.json          ISO 14649 feature and operation names for each operation kind
     iso513-groups.json           ISO 513 groups, and how a material's name is placed in one
     iso13399-fields.json         exact tool property aliases by type, with public sources
@@ -392,7 +392,7 @@ names, and the decision chain behind it, with each rule's rationale and sources.
 ### Material
 
 The material is Specify's `part.material` answer, unless the resources set `overrides.material`.
-specify-core gives the material's name but not its family (specify-core#158), so the name's whole
+specify-pmi gives the material's name but not its family (specify-pmi#158), so the name's whole
 words are matched against `iso513-groups.json`:
 - `stainless` places it in M, `aluminium` and the plastics in N, `steel` in P, and so on.
 - A printed material (`(FDM)`, `(DMLS)` …) gets no group.
@@ -436,7 +436,7 @@ There is no access to the standards themselves. The rulebase holds values, never
 | ISO 14649 / AP238 names | Done: STEP Tools' published lists |
 | ISO 68-1 / 724 minor diameter | Planned: formula |
 | ISO 2306 tap drills | M3–M6 coarse Table 1 values checked against published preview; D − P check |
-| ISO 286 fits | Planned: specify-core already computes fit limits |
+| ISO 286 fits | Planned: specify-pmi already computes fit limits |
 | ISO 2768 general tolerances | Planned: recorded; nothing uses them yet |
 | ISO 13399 tool property symbols | Done: exact aliases by type, public manufacturer lists; current names retained |
 | ISO 15065 countersinks | Later, if a source is found |
@@ -472,7 +472,7 @@ only when a material is given and a tool states cutting data for its group. Step
 where a machine limits something; with the example library's generous mill, outputs match.
 
 Planned:
-- **The lathe.** A machine of kind `lathe`, and turned features (specify-core's `turned_bodies`,
+- **The lathe.** A machine of kind `lathe`, and turned features (specify-pmi's `turned_bodies`,
   `turned_steps`, `face_grooves`) planned on it rather than skipped: setups held in a chuck,
   facing, turning, grooving and parting, each traced, then handed to camlib's turning (#57).
 - **More of the mill:** an indexer or trunnion (3+2) merging the setups it can reach into one

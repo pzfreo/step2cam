@@ -262,7 +262,7 @@ fn supplied_short_pocket_and_drill_choices_still_go_to_camlib() {
 fn mesh_blocked_roughing_does_not_withhold_the_pocket() {
     let analysis = read("tests/fixtures/synthetic/tall-wall-pocket.analysis.json");
     let mut mesh = read("tests/fixtures/synthetic/tall-wall-pocket.mesh.json");
-    // Without per-face triangulation ranges the planner must use specify-core's conservative
+    // Without per-face triangulation ranges the planner must use specify-pmi's conservative
     // chordal bound, over camlib's limit for this tall part. The triangles stay unchanged.
     mesh["faces"] = json!([]);
     let out = crate::common::process_cached(&analysis, &mesh, &tools(80., 12.)).unwrap();

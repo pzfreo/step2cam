@@ -16,7 +16,7 @@ simulates them on the stock and checks them, and its posts write G-code for a re
 **Try it:** https://pzfreo.github.io/step2cam/ runs entirely in your browser; your file is not
 uploaded.
 
-[![A 1:47 overview: the problem, the demo, specify-core, planning, camlib's simulation and Haas G-code](docs/media/step2cam-overview.jpg)](https://pzfreo.github.io/step2cam/media/step2cam-overview.mp4)
+[![A 1:47 overview: the problem, the demo, specify-pmi, planning, camlib's simulation and Haas G-code](docs/media/step2cam-overview.jpg)](https://pzfreo.github.io/step2cam/media/step2cam-overview.mp4)
 
 The [overview video](https://pzfreo.github.io/step2cam/media/step2cam-overview.mp4) (1:47,
 captioned, no sound) walks through it on the sample plate:
@@ -26,12 +26,12 @@ captioned, no sound) walks through it on the sample plate:
 - the switch to the Haas and two of its G-code programs.
 
 ```
-part.step ─▶ specify-core ─────────▶ capp (step2cam) ─────────▶ camlib
+part.step ─▶ specify-pmi ─────────▶ capp (step2cam) ─────────▶ camlib
              features, mesh           setups, workholding,        toolpaths, stock simulation,
                                       tools, order, the trace     checks; G-code through its posts
 ```
 
-- **[specify-core](https://github.com/pzfreo/specify-core)** recognises the features: holes,
+- **[specify-pmi](https://github.com/pzfreo/specify-pmi)** (formerly specify-core) recognises the features: holes,
   slots, counterbores, threads, flats and the part's shape.
 - **capp** (`rust/capp`) plans them. Its rules are data with cited sources
   (`rust/capp/rulebase`), and each decision in the plan names one.
@@ -90,7 +90,7 @@ because…" is the most useful report: [open an issue](https://github.com/pzfreo
 ## The demo
 
 https://pzfreo.github.io/step2cam/ shows the work in three panes:
-1. what the part is: the features specify-core recognised;
+1. what the part is: the features specify-pmi recognised;
 2. how to make it: the plan, with the rule behind each decision;
 3. making it: camlib's toolpaths, played on the stock in its vise, setup by setup.
 
@@ -120,8 +120,8 @@ What you can save:
 
 ```bash
 rust/fetch-camlib.sh    # camlib at the pinned commit
-specify-core analyse -o analysis.json part.step
-specify-core mesh -o mesh.json part.step
+specify-pmi analyse -o analysis.json part.step
+specify-pmi mesh -o mesh.json part.step
 cargo run --release --manifest-path rust/Cargo.toml --example process -- analysis.json mesh.json examples/tools.example.json
 ```
 
@@ -151,7 +151,7 @@ demo/build.sh && python3 -m http.server -d site 8790   # needs Rust, wasm32-unkn
   the cut.
 - [Safety and what the checks cover](docs/plan-format.md#safety).
 - [ROADMAP.md](ROADMAP.md): what comes next. [docs/upstream-needs.md](docs/upstream-needs.md):
-  what step2cam needs from specify-core.
+  what step2cam needs from specify-pmi.
 
 ## Development
 
@@ -167,5 +167,5 @@ project is in [docs/agents.md](docs/agents.md).
 
 ## License
 
-[Apache-2.0](LICENSE). specify-core is Apache-2.0; camlib is MIT. This project imports both
+[Apache-2.0](LICENSE). specify-pmi is Apache-2.0; camlib is MIT. This project imports both
 and includes neither; the demo site's WebAssembly contains both.

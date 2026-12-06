@@ -15,7 +15,7 @@ feature counts and plan outcomes; it does not yet compare hole operation sequenc
 
 ## Run
 
-Requires Python 3.9+, Rust/Cargo, the pinned camlib (`rust/fetch-camlib.sh`), and `specify-core`
+Requires Python 3.9+, Rust/Cargo, the pinned camlib (`rust/fetch-camlib.sh`), and `specify-pmi`
 on PATH. Python uses only the standard library. Run from the repository root:
 
 ```sh
@@ -27,7 +27,7 @@ python3 -m unittest discover tools/benchmark
 
 Always use `python3 -I` for code that reads dataset files. The runner imports only its own
 sibling modules explicitly. It builds the release `process` example once, then runs
-`specify-core analyse`, `specify-core mesh` and the built `process` executable directly per part.
+`specify-pmi analyse`, `specify-pmi mesh` and the built `process` executable directly per part.
 The executable path comes from Cargo's JSON artifact output, respecting `CARGO_TARGET_DIR`
 and Cargo target-directory configuration. Workers never invoke Cargo.
 Default parallelism is four parts (`--jobs N`); the tool library defaults to `tools/benchmark/tools.json`

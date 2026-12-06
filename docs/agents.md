@@ -23,7 +23,7 @@ This means:
 
 | Stage | What the agent does | What checks it | Issue |
 |---|---|---|---|
-| Before Recognise | Answers Specify's questions (material, hole functions, datums, fits) from drawings, notes and conversation, and asks the user the rest | specify-core | #61 |
+| Before Recognise | Answers Specify's questions (material, hole functions, datums, fits) from drawings, notes and conversation, and asks the user the rest | specify-pmi | #61 |
 | Recognise | Proposes how to group faces the rules can't classify | geometry checks (later) | — |
 | Plan | Chooses among the options the rules accept: drill, bore or mill; raster or adaptive; which tool | the planner's rules | #58 |
 | Plan | Proposes the setup order and the clamping in each setup | the planner's grip, reach and datum checks; camlib's fixture checks | #55 |
@@ -38,7 +38,7 @@ This means:
    The implementation accepts selector-based operation tools, per-setup clamping,
    and a checked workholding candidate (`setup.workholding`, subject `part`)
    through `resources.decisions`; see [the plan contract](capp-plan.md#supplied-decisions).
-2. **Agent tools (#59).** specify-core, the planner and camlib behind one command-line and MCP
+2. **Agent tools (#59).** specify-pmi, the planner and camlib behind one command-line and MCP
    interface, JSON in and out: analyse, answer, plan, simulate, benchmark, and post once camlib
    can post from Rust (stevecad/camlib#120).
 3. **Where it runs.** Agents run outside the browser, through those tools (for example Claude

@@ -97,13 +97,13 @@ def run_part(part, z, cache, tools, fetch_lock, process, meter):
         work = cache / 'runs' / part
         work.mkdir(parents=True, exist_ok=True)
         analysis_path, mesh_path = work / 'analysis.json', work / 'mesh.json'
-        measured_command(['specify-core', 'analyse', '-o', analysis_path, step], 'analyse', counts, meter)
+        measured_command(['specify-pmi', 'analyse', '-o', analysis_path, step], 'analyse', counts, meter)
         analysis = json.loads(analysis_path.read_text())
         row['recognised_counts'] = dict(Counter(f['family'] for f in analysis['features']))
         row['recognition_complete'] = True
         row['features'] = [{'id': f['id'], 'family': f['family'], 'outcome': 'unaccounted'}
                            for f in sorted(analysis['features'], key=lambda f: f['id'])]
-        measured_command(['specify-core', 'mesh', '-o', mesh_path, step], 'mesh', counts, meter)
+        measured_command(['specify-pmi', 'mesh', '-o', mesh_path, step], 'mesh', counts, meter)
         with (work / 'process.json').open('w') as out:
             measured_command([process, analysis_path, mesh_path, tools], 'process', counts, meter, stdout=out)
         output = json.loads((work / 'process.json').read_text())

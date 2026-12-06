@@ -28,7 +28,7 @@ jobs:
         working-directory: rust
       - run: cargo test --release --workspace
         working-directory: rust
-      - name: The frozen fixtures are what specify-core writes
+      - name: The frozen fixtures are what specify-pmi writes
         run: tests/specify-link.sh
         env:
           GH_TOKEN: ${{ github.token }}

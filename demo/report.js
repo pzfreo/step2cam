@@ -2,7 +2,7 @@ import { buildSetupDiagram } from "./setup-diagram.js";
 
 // Shared page wording and renderer-neutral report content. No DOM or PDF dependency.
 
-// specify-core's descriptions of the part as a whole, not features a person would point at.
+// specify-pmi's descriptions of the part as a whole, not features a person would point at.
 export const NOT_FEATURES = new Set(["hole_patterns", "step_levels", "risers", "section_recesses", "plates", "thin_wall_bodies", "sheet_metal_bodies", "turned_bodies", "circular_face_patterns"]);
 
 export const trim = (x) => Number.isNaN(Number(x)) ? "—" : String(Math.round(Number(x) * 10) / 10);

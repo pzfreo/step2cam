@@ -43,7 +43,7 @@ fn the_coarse_pitches_are_the_published_ones() {
     assert_eq!(coarse_pitch("M7"), None, "not a size in the table");
 }
 
-/// specify-core's default: the drill depth less three pitches, rounded down to 0.5 mm, at least
+/// specify-pmi's default: the drill depth less three pitches, rounded down to 0.5 mm, at least
 /// one pitch.
 #[test]
 fn the_full_thread_is_specify_cores_default() {

@@ -402,7 +402,7 @@ fn a_default_blind_thread_leaves_room_for_the_library_taps_lead_and_an_asked_one
         capp::plan::plan(&a, None, &top_stock(0.)).unwrap()
     };
     let planned = part("tapped:M5");
-    // specify-core's default: floor((10 - 3 × 0.8) / 0.5) × 0.5 = 7.5 mm.
+    // specify-pmi's default: floor((10 - 3 × 0.8) / 0.5) × 0.5 = 7.5 mm.
     assert_close(number(&thread(&planned)["top_z"]) - number(&thread(&planned)["bottom_z"]), 7.5);
     assert_eq!(thread(&planned)["default_depth"], true);
     let settled = finished(&planned, &library);

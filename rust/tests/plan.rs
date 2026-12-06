@@ -281,7 +281,7 @@ fn roughing_covers_only_features_it_can_reach() {
 #[test]
 fn the_mesh_error_is_measured_on_flats_and_cylinders() {
     // The plate is flat faces and holes: its triangles stray only by the holes' chords,
-    // far less than specify-core's 0.1%-of-diagonal bound (0.117 mm here), which camlib
+    // far less than specify-pmi's 0.1%-of-diagonal bound (0.117 mm here), which camlib
     // (at most 0.1 mm) would refuse.
     let (analysis, mesh) = (plate(), plate_mesh());
     let plan = plan(&analysis, Some(&mesh), &Default::default()).unwrap();
@@ -328,7 +328,7 @@ fn the_mesh_error_is_measured_on_flats_and_cylinders() {
 
 #[test]
 fn a_mesh_too_coarse_for_camlib_is_not_roughed() {
-    // A curved face of a kind not measured here takes specify-core's bound: 0.1% of a
+    // A curved face of a kind not measured here takes specify-pmi's bound: 0.1% of a
     // 200 mm diagonal is over camlib's 0.1 mm.
     let bounds = ([0., 0., -10.], [150., 130., 0.]);
     let a = synthetic(&[], bounds, &[], &[json!({"id": 0, "kind": "bspline"})]);
@@ -372,8 +372,8 @@ fn not_an_analysis() {
     assert!(plan(&json!({"hello": 1}), None, &Default::default()).is_err());
 }
 
-/// FromStep's round trip: tests/fixtures/plate-m5.analysis.json is specify-core's analysis of
-/// tests/fixtures/plate-m5.step, the plate after specify-core wrote `hole.function:holes:12 =
+/// FromStep's round trip: tests/fixtures/plate-m5.analysis.json is specify-pmi's analysis of
+/// tests/fixtures/plate-m5.step, the plate after specify-pmi wrote `hole.function:holes:12 =
 /// tapped:M5` into it (tests/fixtures/answers/plate-m5.answers.json).
 #[test]
 fn a_thread_written_by_specify_is_milled() {

@@ -43,7 +43,7 @@ The plan says **what** to cut, independent of tools and machine.
     the largest end mill that fits, after roughing, from whichever setup reaches it. Other slots
     are left to roughing;
   - `notch`: square-ended slots and notches, as a pocket with the largest end mill that fits and
-    reaches, cut past the part on a notch's open side. specify-core's record says where the box is,
+    reaches, cut past the part on a notch's open side. specify-pmi's record says where the box is,
     and the mesh must show it empty above the floor, or it is not cut. Its inside corners stay as
     round as the cutter;
   - `v_channel`: a V-channel that runs out of the part at both ends, with a sharp V-bit no wider
@@ -115,7 +115,7 @@ The plan says **what** to cut, independent of tools and machine.
   "spindle_rpm": …}}`); each operation's **`technology`** is the cutting data it uses, and says
   whether they are the tool's own or its data for the group. The group is found from the whole
   words of the material's name (a printed material, or a name nothing matches, has none) until
-  specify-core gives the material's family (`docs/upstream-needs.md`, S2).
+  specify-pmi gives the material's family (`docs/upstream-needs.md`, S2).
 - **`iso14649`** on each operation, once `capp::finish` has run: its names in ISO 14649 (STEP-NC),
   the feature it machines and the operation, from
   `rust/capp/rulebase/reference/iso14649-names.json`. The names are from STEP Tools' published
@@ -136,7 +136,7 @@ and needs a `chamfer_mill` tool in the library: the demo has one. Bottom edges a
 ## Threads
 
 A hole is threaded when the part says what thread it is: an answer stored in the STEP file
-by [Specify](https://github.com/pzfreo/specify-core), `"hole.function:<hole>": "tapped:M5"`.
+by [Specify](https://github.com/pzfreo/specify-pmi), `"hole.function:<hole>": "tapped:M5"`.
 The answer can be on one hole or on a hole pattern, which threads every hole in the pattern.
 
 - **Sizes:** ISO metric, coarse pitch (`M1.6` to `M24`) or a fine pitch written `M10x1.25`. The
@@ -211,9 +211,9 @@ And:
 - neither tool knows your work offsets, clamps or tool lengths;
 - camlib's checks here protect the stock, not the finished part (no fixtures or protected
   bodies are declared);
-- the roughing mesh is specify-core's triangulation, not an exact surface. Its error
+- the roughing mesh is specify-pmi's triangulation, not an exact surface. Its error
   (`surface_error_mm`) is measured: none on flat faces, the chord error on cylinders, cones and
-  tori, and specify-core's bound (0.1% of the part's diagonal) on any other curved face. The
+  tori, and specify-pmi's bound (0.1% of the part's diagonal) on any other curved face. The
   roughing allowance is kept at least twice that. camlib refuses a mesh with more than
   0.1 mm of error, so a large part with such faces is not roughed (the plan says why).
 
@@ -247,7 +247,7 @@ PDF packages and pinned DejaVu font package are development-only verification de
   wall finish. It is compared by hand when an intended change moves it.
 - `rust/tests/material.rs`: the finished stock against the part, including deliberately wrong
   toolpaths that must be refused.
-- `tests/specify-link.sh`: runs the specify-core release the site ships (with Node) and compares its
+- `tests/specify-link.sh`: runs the specify-pmi release the site ships (with Node) and compares its
   output with the frozen fixtures.
 - `rust/tests/walls.rs`: shapes an outline alone would cut wrongly, from `synthetic/walls/`.
 - `rust/tests/plan.rs` and `tools.rs`: planning decisions and tool selection.
@@ -257,9 +257,9 @@ PDF packages and pinned DejaVu font package are development-only verification de
   `schemas/` (`resources-1`, `plan-1`).
 
 The planning is being split into the `capp` crate step by step, as `docs/capp-plan.md` sets out.
-What step2cam needs from specify-core for that is in `docs/upstream-needs.md`.
+What step2cam needs from specify-pmi for that is in `docs/upstream-needs.md`.
 What comes next, in order, is in [ROADMAP.md](../ROADMAP.md). How AI agents fit in is in [docs/agents.md](agents.md).
 
-The fixtures in `tests/fixtures` are specify-core's test part `plate.step`, specify-core's output
+The fixtures in `tests/fixtures` are specify-pmi's test part `plate.step`, specify-pmi's output
 for it and for `spindle.step` and for `mounting-plate.step` (see its LICENSE file), and the
 synthetic parts in `synthetic/`, which `stepped_plate.py` generates with build123d.

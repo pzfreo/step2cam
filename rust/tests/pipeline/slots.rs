@@ -1,5 +1,5 @@
 //! mounting-plate.step: 100 × 70 × 8, with an 8 × 30 round-ended through slot and 0.8 mm edge
-//! rounds. Its fixtures are specify-core's analysis and mesh of that part (see
+//! rounds. Its fixtures are specify-pmi's analysis and mesh of that part (see
 //! tests/fixtures/mounting-plate.LICENSE).
 use serde_json::Value;
 use std::{fs, path::PathBuf};

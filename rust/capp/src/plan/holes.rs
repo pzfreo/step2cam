@@ -87,7 +87,7 @@ pub(super) fn threads(analysis: &Value, trace: &mut Trace) -> HashMap<String, Th
         };
         let (spec, inline) = answer.split_once('@').map_or((answer, None), |(a, b)| (a, Some(b)));
         // A full-thread depth answer takes precedence over the tapped answer's own depth, as in
-        // specify-core; it is text in mm ("8.5" or "8.5 mm").
+        // specify-pmi; it is text in mm ("8.5" or "8.5 mm").
         let asked = analysis["resume"]["answers"][format!("hole.full_thread:{target}")].as_str().map(|t| t.trim().trim_end_matches("mm").trim()).filter(|t| !t.is_empty());
         let full = asked.or(inline);
         let Some((major, pitch)) = thread_size(spec) else {
@@ -256,7 +256,7 @@ pub(super) fn hole_geometry(feature: &Value, cx: &Context, thread: Option<&Threa
     }
     if let Some(thread) = thread {
         // The thread runs down the bore from its top: all of it for a through hole, else the
-        // minimum full thread asked for (specify-core's default when none was).
+        // minimum full thread asked for (specify-pmi's default when none was).
         let (top, mut end) = (hole.bore_top_z, hole.bottom_z);
         let length = top - end;
         let mut fits = true;

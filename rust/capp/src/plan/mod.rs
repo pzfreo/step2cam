@@ -1,4 +1,4 @@
-//! specify-core analysis (+ mesh) -> cam plan: what to cut, per setup, independent of tools and
+//! specify-pmi analysis (+ mesh) -> cam plan: what to cut, per setup, independent of tools and
 //! machine. Each setup is the part turned so its tool comes down -Z, with X0 Y0 on the minimum
 //! corner and Z0 on the top of the stock (the roughing setup) or of the part's box (later ones).
 use crate::model;
@@ -167,12 +167,12 @@ pub(crate) fn standard_bar(size: [f64; 3], limit: Option<f64>) -> Option<[f64; 2
 /// The cam plan for an analysis (and optionally its mesh), as types.
 pub fn build(analysis: &Value, mesh: Option<&Value>, options: &Options) -> Result<model::Plan, String> {
     if analysis.get("features").is_none() || analysis.get("dimensioning").is_none() {
-        return Err("not a specify-core analysis".into());
+        return Err("not a specify-pmi analysis".into());
     }
     let mut part_box = model_bounds(&analysis["dimensioning"])?;
     if let Some(m) = mesh {
         if m["format"].as_str() != Some("pmi-assist-mesh") {
-            return Err("not a specify-core mesh".into());
+            return Err("not a specify-pmi mesh".into());
         }
         if m.get("binding") != analysis.get("binding") {
             return Err("the mesh and the analysis are of different files or parts".into());
@@ -412,7 +412,7 @@ pub fn build(analysis: &Value, mesh: Option<&Value>, options: &Options) -> Resul
                         list.join(", ")
                     ));
                 } else {
-                    // specify-core meshes curved faces to 0.1% of the part's diagonal.
+                    // specify-pmi meshes curved faces to 0.1% of the part's diagonal.
                     let d = [part_hi[0] - part_lo[0], part_hi[1] - part_lo[1], part_hi[2] - part_lo[2]];
                     let error = surface_error(m, &faces, dot(d, d).sqrt() * 0.001)?;
                     if error > CAMLIB_MAX_SURFACE_ERROR {

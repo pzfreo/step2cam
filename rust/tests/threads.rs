@@ -124,7 +124,7 @@ fn a_thread_deeper_than_its_hole_is_a_warning() {
 
 #[test]
 fn a_full_thread_answer_is_the_asked_depth_over_the_tapped_one() {
-    // specify-core: hole.full_thread "takes precedence over the depth in a tapped answer".
+    // specify-pmi: hole.full_thread "takes precedence over the depth in a tapped answer".
     let plan = |answers: Value| {
         let mut a = holes_only(&[down(0., 0., 4.2, 10., "flat")]);
         a["features"][0]["faces"] = json!([1]);

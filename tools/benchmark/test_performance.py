@@ -54,9 +54,9 @@ class InstructionTests(unittest.TestCase):
         result = SimpleNamespace(returncode=1, stderr='bad mesh\n 0.12 real 0.09 user 0.02 sys\n 987 instructions retired\n')
         with patch('run.command', return_value=result) as command:
             with self.assertRaises(RuntimeError) as raised:
-                measured_command(['specify-core', 'mesh'], 'mesh', counts, meter)
+                measured_command(['specify-pmi', 'mesh'], 'mesh', counts, meter)
         self.assertEqual(counts['mesh'], 987)
-        self.assertEqual(str(raised.exception), 'specify-core exited 1: bad mesh')
+        self.assertEqual(str(raised.exception), 'specify-pmi exited 1: bad mesh')
         self.assertEqual(command.call_args.args[0][:2], ['/usr/bin/time', '-l'])
         stderr = io.StringIO()
         with redirect_stderr(stderr):

@@ -107,7 +107,7 @@ fn the_largest_covering_mill_cuts_a_large_chamfer_in_passes_without_gouging() {
 fn mouth_part() -> (Value, Value) {
     let mut analysis = read("tests/fixtures/synthetic/stepped-plate-chamfer-mouths.analysis.json");
     let mesh = read("tests/fixtures/synthetic/stepped-plate-chamfer-mouths.mesh.json");
-    // This specify-core release reports the slot's planar chamfers but omits the hole's
+    // This specify-pmi release reports the slot's planar chamfers but omits the hole's
     // cone. Supply the same turned-chamfer record it uses for external rounded corners;
     // the frozen STEP and mesh still provide the actual geometry being cut and checked.
     let cone = analysis["faces"].as_array().unwrap().iter().find(|f| f["kind"] == "cone" && f["centroid"][0].as_f64().unwrap() < 0.).unwrap().clone();

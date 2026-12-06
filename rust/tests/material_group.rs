@@ -8,7 +8,7 @@ fn read(path: &str) -> Value {
     serde_json::from_str(&fs::read_to_string(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..").join(path)).unwrap()).unwrap()
 }
 
-/// Names as specify-core offers them (its src/materials.rs), with the group each belongs in.
+/// Names as specify-pmi offers them (its src/materials.rs), with the group each belongs in.
 #[test]
 fn specify_cores_materials_fall_in_their_groups() {
     let group = |m: &str| iso513_group(m).map(|(g, _)| g);

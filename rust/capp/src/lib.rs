@@ -1,4 +1,4 @@
-//! Computer-aided process planning (CAPP): specify-core's analysis and mesh, with a shop's
+//! Computer-aided process planning (CAPP): specify-pmi's analysis and mesh, with a shop's
 //! resources, in; a process plan out. JSON in, JSON out, no I/O. See `docs/capp-plan.md`.
 //!
 //! [`plan::plan`] decides what to cut in which setup; [`settle::finish`] takes out what these

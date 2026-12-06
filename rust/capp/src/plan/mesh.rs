@@ -178,7 +178,7 @@ fn cone_error(triangles: &[Tri], face: &Value) -> Result<Option<f64>, String> {
 }
 
 /// The most the mesh strays from the part: none on flat faces, measured on cylinders, tori and cones, and
-/// specify-core's chordal bound on other curved faces; plus coordinate rounding.
+/// specify-pmi's chordal bound on other curved faces; plus coordinate rounding.
 pub(super) fn surface_error(mesh: &Value, faces: &HashMap<u64, &Value>, deflection: f64) -> Result<f64, String> {
     let triangles = mesh_triangles(mesh)?;
     let mut worst: f64 = 0.;

@@ -2,7 +2,7 @@
 //! simulated by camlib, with no Python and no server, so that it can run in a browser. step2cam
 //! writes no G-code: camlib's own posts do, from the same job.
 //!
-//! specify-core's analysis and mesh -> [`capp`] (plan, settle, tools) -> [`job::jobs`] (the camlib
+//! specify-pmi's analysis and mesh -> [`capp`] (plan, settle, tools) -> [`job::jobs`] (the camlib
 //! adapter) -> [`simulate::simulate`]. An operation camlib refuses goes back to capp as an exclusion.
 pub mod job;
 pub mod post_machine;
@@ -279,7 +279,7 @@ fn measured_grip(plan: &mut Plan, setup: usize, cuts: &[simulate::MeasuredCut]) 
     }
 }
 
-/// Everything the page draws, from specify-core's analysis and mesh and a tool library. An
+/// Everything the page draws, from specify-pmi's analysis and mesh and a tool library. An
 /// operation camlib refuses is left out with a warning, so the rest of the part can still be
 /// seen; a part that plans but cannot be simulated at all still comes back, with `error`.
 pub fn process(analysis: &Value, mesh: &Value, library: &Value) -> Result<Value, String> {

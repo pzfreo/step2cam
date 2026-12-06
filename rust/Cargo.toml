@@ -3,7 +3,7 @@ name = "step2cam"
 version = "0.1.0"
 edition = "2024"
 license = "Apache-2.0"
-description = "STEP part features (specify-core) to camlib toolpaths, for the browser"
+description = "STEP part features (specify-pmi) to camlib toolpaths, for the browser"
 publish = false
 
 [lib]

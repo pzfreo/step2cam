@@ -1,11 +1,11 @@
 //! What the drawing asks for that the plan does not do: one warning per requirement in Specify's
 //! answers that no rule acts on. The material, threads and clearance holes are acted on; datums
-//! and how holes are located are choices, not requirements. Answers to questions specify-core did
+//! and how holes are located are choices, not requirements. Answers to questions specify-pmi did
 //! not ask, given the other answers, write nothing on the drawing and are not warned of.
 
 use super::*;
 
-/// specify-core's answers that ask for nothing (its `NONE`, `GENERAL` and notes that say there is
+/// specify-pmi's answers that ask for nothing (its `NONE`, `GENERAL` and notes that say there is
 /// nothing to note).
 fn nothing(value: &str) -> bool {
     ["", "none", "general", "none (as machined)", "as machined", "no edge note"].contains(&value.trim().to_lowercase().as_str())
@@ -35,7 +35,7 @@ pub(super) fn not_acted_on(analysis: &Value, trace: &mut Trace) {
     let Some(all) = answers.as_object() else { return };
     let features: &[Value] = analysis["features"].as_array().map_or(&[], Vec::as_slice);
     let text = |key: &str| answers[key].as_str().filter(|v| !nothing(v));
-    // specify-core asks no datum flatness or control, position or runout under "± dimensions",
+    // specify-pmi asks no datum flatness or control, position or runout under "± dimensions",
     // and no ± location under "position tolerances"; callers keep both modes' answers.
     let locating = answers["part.locating"].as_str().unwrap_or("").trim().to_lowercase();
     let plus_minus = locating == "± dimensions";
@@ -63,7 +63,7 @@ pub(super) fn not_acted_on(analysis: &Value, trace: &mut Trace) {
         }
         let key = format!("datum.{letter}.control");
         if let Some(value) = text(&key).filter(|_| !plus_minus) {
-            // specify-core writes the control it chose (perpendicularity or position) on the
+            // specify-pmi writes the control it chose (perpendicularity or position) on the
             // datum's faces; its answer does not say which.
             let kind = analysis["characteristics"].as_array().into_iter().flatten()
                 .find(|c| c["kind"] == "geometric_tolerance" && c["type"] != "Flatness" && !faces.is_empty()
@@ -105,7 +105,7 @@ pub(super) fn not_acted_on(analysis: &Value, trace: &mut Trace) {
         for (key, value) in all {
             let (Some(target), Some(value)) = (key.strip_prefix(prefix), value.as_str().filter(|v| !nothing(v))) else { continue };
             let function = answers[format!("hole.function:{target}")].as_str();
-            // specify-core asks no position of a hole whose function is general, and writes none
+            // specify-pmi asks no position of a hole whose function is general, and writes none
             // (its write report lists such an answer as not written).
             if prefix == "hole.position:" && function.is_some_and(nothing) {
                 continue;

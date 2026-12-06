@@ -96,10 +96,10 @@ Done (above). What is left from it:
 10. #80 Chamfers on part of a loop (single straight edges; all of the benchmark's chamfers).
 11. #48 Edge rounds, with a corner-rounding end mill.
 12. #78 Freeform and curved faces finished with camlib's 3D finishing, in order before the
-    holes in them, with sloped hole entries spot-faced. *Partly waits on* pzfreo/specify-core#162
+    holes in them, with sloped hole entries spot-faced. *Partly waits on* pzfreo/specify-pmi#162
     (a finer mesh).
 13. Pockets with floor fillets (the bracket's base pockets), recognised as pockets.
-    *Waits on* pzfreo/specify-core#163.
+    *Waits on* pzfreo/specify-pmi#163.
 
 ## Phase 4: setups, datums and workholding
 
@@ -138,7 +138,7 @@ needs is in.
 
 #58 supplied decisions is done (above).
 
-24. #59 Agent tools: specify-core, the planner and camlib as a command-line and MCP interface,
+24. #59 Agent tools: specify-pmi, the planner and camlib as a command-line and MCP interface,
     with #97 a command-line tool and Python API (reports as Markdown or PDF, open questions
     answered as JSON).
 25. #60 Repair refusals until camlib accepts.
@@ -159,7 +159,7 @@ needs is in.
   (post G-code from Rust), #121 (start from given stock), and #129 (whole-tool reach
   and typed refusals). Still open: #160 (roughing shank/holder clearance proof),
   and our comment on #23 (engagement-based feeds).
-- specify-core: `docs/upstream-needs.md` (a schema for the analysis, the material's family);
+- specify-pmi: `docs/upstream-needs.md` (a schema for the analysis, the material's family);
   #162 (a finer mesh, and dimensioning for parts with no planar face); #163 (a pocket with a
   floor fillet recognised as a slot).
 
