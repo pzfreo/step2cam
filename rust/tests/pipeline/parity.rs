@@ -1,5 +1,7 @@
 //! Plans and jobs against tests/fixtures/rust-golden: a frozen baseline, written by the Python
-//! version this project started as.
+//! version this project started as. Its inputs are frozen too (rust-golden/inputs: the plate and
+//! spindle as specify-pmi 0.1.12 analysed and meshed them), so a new specify-pmi release, which
+//! triangulates and recognises differently, does not change what the baseline is compared with.
 use serde_json::Value;
 use std::{fs, path::PathBuf};
 
@@ -116,8 +118,8 @@ fn standard_blank(p: &mut Value, spindle: bool) {
 
 #[test]
 fn the_plate_plans_as_in_python() {
-    let analysis = json("tests/fixtures/plate.analysis.json");
-    let mesh = json("tests/fixtures/plate.mesh.json");
+    let analysis = json("tests/fixtures/rust-golden/inputs/plate.analysis.json");
+    let mesh = json("tests/fixtures/rust-golden/inputs/plate.mesh.json");
     let plan = capp::plan::plan(&analysis, Some(&mesh), &Default::default()).unwrap();
     let mut expected = json("tests/fixtures/rust-golden/plate.plan.json");
     standard_blank(&mut expected, false);
@@ -126,7 +128,7 @@ fn the_plate_plans_as_in_python() {
 
 #[test]
 fn the_spindle_plans_without_a_mesh_as_in_python() {
-    let analysis = json("tests/fixtures/spindle.analysis.json");
+    let analysis = json("tests/fixtures/rust-golden/inputs/spindle.analysis.json");
     let plan = capp::plan::plan(&analysis, None, &Default::default()).unwrap();
     let mut expected = json("tests/fixtures/rust-golden/spindle.plan.json");
     standard_blank(&mut expected, true);
@@ -190,7 +192,9 @@ fn the_plates_job_runs_in_camlib() {
     // Two spot cycles add 5 and 24 moves, sharing one tool.
     // Roughing kept within a radius and 1 mm of the stock (process.roughing.region) makes 1,334
     // moves instead of 1,565. Facing, twist drills and the bore retain their move counts.
-    assert_eq!(&ends[..7], [67, 1569, 1574, 1598, 1603, 1627, 1665]);
+    // With specify-pmi 0.4's mesh (a slightly different triangulation of the same plate) the roughing
+    // makes 1,513 moves, not 1,569.
+    assert_eq!(&ends[..7], [67, 1513, 1518, 1542, 1547, 1571, 1609]);
     assert_eq!(ends.len(), 8); // two spots plus the wall finish
     assert_eq!(out["programs"][0]["moves"].as_array().unwrap().len() as u64, ends[7]);
     assert_eq!(out["programs"][0]["material"]["complete"], true);
@@ -199,15 +203,14 @@ fn the_plates_job_runs_in_camlib() {
 
 /// The plate with its ⌀4.2 hole answered as tapped M5.
 fn tapped_plate() -> Value {
-    let mut analysis = json("tests/fixtures/plate.analysis.json");
-    analysis["table"] = serde_json::json!({"rows": []});
+    let mut analysis = json("tests/fixtures/rust-golden/inputs/plate.analysis.json");
     analysis["resume"] = serde_json::json!({"answers": {"hole.function:holes:12": "tapped:M5"}});
     analysis
 }
 
 #[test]
 fn a_tapped_hole_plans_as_in_python() {
-    let plan = capp::plan::plan(&tapped_plate(), Some(&json("tests/fixtures/plate.mesh.json")), &Default::default()).unwrap();
+    let plan = capp::plan::plan(&tapped_plate(), Some(&json("tests/fixtures/rust-golden/inputs/plate.mesh.json")), &Default::default()).unwrap();
     let mut expected = json("tests/fixtures/rust-golden/plate-thread.plan.json");
     standard_blank(&mut expected, false);
     same(&untraced(&plan), &expected, "plan").unwrap();

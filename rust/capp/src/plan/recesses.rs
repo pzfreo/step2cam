@@ -197,7 +197,10 @@ fn notch_with_corner_pairs(feature: &Value, cx: &Context, recover_open: bool) ->
         for other in cx.all_features {
             if other["family"] == "section_recesses" {
                 let faces = other["faces"].as_array();
-                if faces.is_some_and(|fs| !fs.is_empty() && fs.iter().all(|f| corner_faces.contains(f)) && feature["faces"].as_array().is_some_and(|own| own.iter().all(|f| fs.contains(f)))) {
+                // specify-pmi 0.4 lists the faces a recess is made of beyond the ones that define it
+                // (a floor blend, say) as `constituent_faces`; a pocket can name those too.
+                let made_of = other["record"]["evidence"]["constituent_faces"].as_array().or(faces);
+                if faces.is_some_and(|fs| !fs.is_empty() && fs.iter().all(|f| corner_faces.contains(f)) && feature["faces"].as_array().is_some_and(|own| made_of.is_some_and(|all| own.iter().all(|f| all.contains(f))))) {
                     features.push(other["id"].as_str().unwrap_or("").to_string());
                 }
             }

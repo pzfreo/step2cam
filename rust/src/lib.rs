@@ -642,7 +642,9 @@ mod flip_tests {
         // Distort a lower corner arc while preserving the straight grip faces: camlib must refuse it, after
         // which the bottom grip loses its preparation and triggers fallback.
         let wall=p["setups"][0]["operations"].as_array_mut().unwrap().iter_mut().find(|o|o["kind"]=="wall_finish").unwrap();
-        wall["outer"][0][2]=json!(2.);
+        // The first arc: where the outline starts depends on the mesh, so not a fixed vertex.
+        let arc=wall["outer"].as_array_mut().unwrap().iter_mut().find(|v|v[2].as_f64().is_some_and(|b|b.abs()>0.)).unwrap();
+        arc[2]=json!(2.);
         let mut checked=p.clone();capp::finish(&mut checked,&t,&[]).unwrap();
         assert!(checked["setups"][1]["operations"].as_array().unwrap().iter().any(|o|o["kind"]=="facing"));
         let out=refused_preparation(&a,&m,&t,&p);

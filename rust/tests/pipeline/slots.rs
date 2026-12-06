@@ -63,7 +63,9 @@ fn what_is_not_cut_is_said_to_be_not_cut() {
     assert_eq!(rounds, 12); // the bottom edges (two more than 0.1.12 found: the slot ends' corner tori)
     // The outline's r5 corners are walls, which roughing follows; the slot's walls are the slot's.
     let covered: Vec<&str> = plan["covered_by_roughing"].as_array().unwrap().iter().map(|c| c.as_str().unwrap()).collect();
-    assert_eq!(covered, ["fillets:15", "fillets:1", "fillets:37", "fillets:4"]);
+    // The rounds themselves, then (from specify-pmi 0.4) the chains and groups they form.
+    assert_eq!(&covered[..4], ["fillets:15", "fillets:1", "fillets:37", "fillets:4"]);
+    assert!(covered[4..].iter().all(|c| c.starts_with("fillet_chains:") || c.starts_with("fillet_groups:")), "{covered:?}");
 }
 
 #[test]
