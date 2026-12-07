@@ -92,6 +92,8 @@ dependencies = [
  "cavalier_contours",
  "clipper2-rust",
  "crc32fast",
+ "metallic",
+ "num-traits",
  "robust",
  "serde",
  "serde_json",
@@ -201,6 +203,15 @@ dependencies = [
  "bit-set",
  "regex-automata",
  "regex-syntax",
+]
+
+[[package]]
+name = "fast_polynomial"
+version = "0.4.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b0a0db42615e971ab610b46ff2865e6edee7eb447ce867dbfb3f79f292c4cd54"
+dependencies = [
+ "num-traits",
 ]
 
 [[package]]
@@ -361,6 +372,15 @@ name = "memchr"
 version = "2.8.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
+
+[[package]]
+name = "metallic"
+version = "0.3.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6a1a3552801ca7288dcc07b5ce0fee57eac4adbad97598e330f6d34965c7bd57"
+dependencies = [
+ "fast_polynomial",
+]
 
 [[package]]
 name = "micromap"

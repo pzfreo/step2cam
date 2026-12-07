@@ -1,7 +1,7 @@
 #!/bin/sh
 # camlib at the pinned commit: it is not published.
 set -eu
-COMMIT=6810078b6388f750cbcb1d4c57fc3e6c79eedd5b
+COMMIT=06d648dffcaaa0e3f33bcad36bde37eb6abe5bc9
 cd "$(dirname "$0")/.."
 if [ "$(git -C vendor/camlib rev-parse HEAD 2>/dev/null)" = "$COMMIT" ]; then
     exit 0

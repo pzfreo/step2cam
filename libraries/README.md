@@ -246,7 +246,7 @@ CAT40 envelope. Assembly stickouts are step2cam judgement.
 
 Audited 2026-11-13 against `vendor/camlib/src/gcode/machine.rs` and the Rust
 `Controller` variants in `haas.rs` and `carvera.rs`,
-using [Posting without Python](https://github.com/stevecad/camlib/blob/6810078b6388f750cbcb1d4c57fc3e6c79eedd5b/docs/posts.md#posting-without-python).
+using [Posting without Python](https://github.com/stevecad/camlib/blob/06d648dffcaaa0e3f33bcad36bde37eb6abe5bc9/docs/posts.md#posting-without-python).
 This is an adapter contract inventory, not a second machine definition.
 **1** maps an existing value; **2** is controller behaviour (P marks a separate
 adapter post-policy decision, not a stored machine fact); **3** is a machine
