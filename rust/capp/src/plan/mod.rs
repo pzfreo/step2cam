@@ -149,6 +149,39 @@ fn upright(feature: &Value, faces: &HashMap<u64, &Value>, rows: &Rows) -> Result
     Ok(true)
 }
 
+/// A setup direction and how many holes can be cut from it.
+pub type DirectionScore = (&'static str, usize);
+
+/// The main machining direction (`setup.direction`): the setup direction the most holes can be cut
+/// from. A hole's `axis` points from its opening into the part, so it is cut from the setup along
+/// that axis; a plain through hole (no counterbore, countersink, spotface or step, and nothing in
+/// the way of its exit) can also be cut from the far end, as `holes::hole_geometry` offers it, so
+/// it counts toward both. Which end the analysis calls the opening then cannot decide the job. The
+/// top keeps it unless another direction has strictly more holes, so a part already placed for the
+/// top plans as it always did, and a part with no holes stays on the top. Returns the direction and
+/// each direction's count, for the trace.
+pub fn choose_direction(analysis: &Value) -> (&'static str, Vec<DirectionScore>) {
+    let mut counts: Vec<DirectionScore> = SETUPS.iter().map(|s| (s.0, 0)).collect();
+    let mut credit = |axis: V3| {
+        if let Ok(Some(setup)) = setup_for(axis)
+            && let Some(entry) = counts.iter_mut().find(|c| c.0 == setup)
+        {
+            entry.1 += 1;
+        }
+    };
+    for feature in analysis["features"].as_array().into_iter().flatten().filter(|f| f["family"] == "holes") {
+        let record = &feature["record"];
+        let Ok(axis) = v3(&record["axis"]) else { continue };
+        credit(axis);
+        let plain = !["cbore", "spotface", "csink", "outer_steps"].iter().any(|k| truthy(record.get(*k)));
+        if record["bottom"].as_str() == Some("through") && plain && !truthy(record.get("exit_obstructions")) {
+            credit(scale(axis, -1.));
+        }
+    }
+    let best = counts.iter().enumerate().max_by_key(|(i, (_, n))| (*n, std::cmp::Reverse(*i))).map_or(0, |(i, _)| i);
+    (if counts[best].1 > counts[0].1 { counts[best].0 } else { SETUPS[0].0 }, counts)
+}
+
 /// The cam plan for an analysis (and optionally its mesh).
 pub fn plan(analysis: &Value, mesh: Option<&Value>, options: &Options) -> Result<Value, String> {
     serde_json::to_value(build(analysis, mesh, options)?).map_err(|e| e.to_string())
@@ -582,4 +615,66 @@ pub fn build(analysis: &Value, mesh: Option<&Value>, options: &Options) -> Resul
         supplied_decisions: None,
         workholding: None,
     })
+}
+
+#[cfg(test)]
+mod direction_tests {
+    use super::*;
+
+    fn hole(axis: [f64; 3], through: bool, counterbored: bool) -> Value {
+        let mut record = json!({"axis": axis, "location": [0., 0., 0.], "diameter": 6., "depth": 10., "bottom": if through { "through" } else { "blind" }});
+        if counterbored {
+            record["cbore"] = json!({"diameter": 10., "depth": 3.});
+        }
+        json!({"id": "holes:x", "family": "holes", "record": record})
+    }
+    fn analysis(holes: Vec<Value>) -> Value {
+        json!({"features": holes})
+    }
+    const DOWN: [f64; 3] = [0., 0., -1.];
+    const UP: [f64; 3] = [0., 0., 1.];
+    const BACK: [f64; 3] = [0., -1., 0.];
+
+    #[test]
+    fn a_part_with_no_holes_stays_on_the_top() {
+        assert_eq!(choose_direction(&analysis(vec![])).0, "top");
+    }
+
+    #[test]
+    fn a_tie_keeps_the_top() {
+        assert_eq!(choose_direction(&analysis(vec![hole(DOWN, false, false), hole(BACK, false, false)])).0, "top");
+    }
+
+    #[test]
+    fn the_direction_with_strictly_more_blind_holes_wins() {
+        let counts = choose_direction(&analysis(vec![hole(DOWN, false, false), hole(BACK, false, false), hole(BACK, false, false)]));
+        assert_eq!(counts.0, "back");
+        assert_eq!(counts.1.iter().find(|c| c.0 == "back").unwrap().1, 2);
+    }
+
+    /// A plain through hole can be cut from either end, so which end the analysis calls its opening
+    /// must not decide the job.
+    #[test]
+    fn a_plain_through_hole_counts_for_both_ends() {
+        for axis in [DOWN, UP] {
+            let holes = (0..4).map(|_| hole(axis, true, false)).collect();
+            assert_eq!(choose_direction(&analysis(holes)).0, "top", "{axis:?}");
+        }
+    }
+
+    /// A counterbored through hole is cut from its counterbore side only.
+    #[test]
+    fn a_counterbored_through_hole_counts_for_its_own_end_only() {
+        assert_eq!(choose_direction(&analysis(vec![hole(UP, true, true), hole(UP, true, true)])).0, "bottom");
+    }
+
+    #[test]
+    fn an_oblique_hole_counts_for_nothing() {
+        assert_eq!(choose_direction(&analysis(vec![hole([0., 0.6, -0.8], false, false), hole(BACK, false, false)])).0, "back");
+    }
+
+    #[test]
+    fn a_hole_axis_not_of_unit_length_is_read_as_its_direction() {
+        assert_eq!(choose_direction(&analysis(vec![hole([0., -2., 0.], false, false)])).0, "back");
+    }
 }

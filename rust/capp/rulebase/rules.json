@@ -127,6 +127,14 @@
    ]
   },
   {
+   "id": "setup.direction",
+   "version": 1,
+   "stage": "setup",
+   "rationale": "The main machining direction is the setup direction the most holes can be cut from: a hole's axis points from its opening into the part, and a plain through hole counts for both ends. The top keeps the job unless another direction has strictly more holes, so a part already placed for the top plans as it always did, and a part with no holes stays on the top. Holes, not how the part is oriented in the STEP file, decide it; a part with no holes is not yet reoriented.",
+   "code": "plan/mod.rs choose_direction; flip.rs ordinary_options",
+   "sources": [{ "kind": "step2cam" }]
+  },
+  {
    "id": "setup.hole.first_reachable",
    "version": 1,
    "stage": "setup",

@@ -58,6 +58,9 @@ pub fn post_setup(manifest: &Value, library: &Value, machine_id: &str, setup: &s
         "top" => 1000,
         "bottom" => 1001,
         "front" => 1002,
+        "back" => 1003,
+        "left" => 1004,
+        "right" => 1005,
         _ => return refused(format!("No Haas program slot assigned for setup {setup}.")),
     };
     fields.get_mut("controller").unwrap()["program_number"] = json!(number);

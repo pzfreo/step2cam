@@ -7,6 +7,23 @@ use crate::{
 };
 use serde_json::{Value, json};
 const RULE: &str = "setup.flip_face";
+const DIRECTION_RULE: &str = "setup.direction";
+
+/// The options for the ordinary (not flip-and-face) plan: the vise's opening, and the main
+/// machining direction chosen from the part. Only a direction other than the top is a decision
+/// worth stating; the top is what plans have always used.
+pub(crate) fn ordinary_options(analysis: &Value, mesh: &Value, resources: &Value) -> Result<(Options, Option<(String, Value)>), String> {
+    let _ = mesh;
+    let base = Options { stock_width_limit: crate::machines::dimensioned_vise(resources).and_then(|v| v["max_jaw_opening_mm"].as_f64()), ..Options::default() };
+    let (name, counts) = crate::plan::choose_direction(analysis);
+    if name == base.rough_from {
+        return Ok((base, None));
+    }
+    let list = counts.iter().filter(|(_, n)| *n > 0).map(|(n, holes)| format!("{n}: {holes}")).collect::<Vec<_>>().join(", ");
+    let says = format!("main machining direction {name}, not the file's top: the most holes can be cut from it (holes by direction: {list})");
+    let detail = json!({"chosen": {"direction": name, "holes_by_direction": counts.iter().map(|(n, holes)| json!({"direction": n, "holes": holes})).collect::<Vec<_>>()}});
+    Ok((Options { rough_from: name.into(), ..base }, Some((says, detail))))
+}
 type Point = [f64; 3];
 type Tri = [Point; 3];
 
@@ -383,9 +400,12 @@ pub fn fallback(analysis: &Value, mesh: &Value, reason: &str) -> Result<Value, S
 
 /// [`fallback`], as types.
 pub fn build_fallback(analysis: &Value, mesh: &Value, resources: &Value, reason: &str) -> Result<Plan, String> {
-    let options = Options { stock_width_limit: crate::machines::dimensioned_vise(resources).and_then(|v| v["max_jaw_opening_mm"].as_f64()), ..Options::default() };
+    let (options, direction) = ordinary_options(analysis, mesh, resources)?;
     let mut p = crate::plan::build(analysis, Some(mesh), &options)?;
     let mut trace = Trace::take_plan(&mut p);
+    if let Some((says, detail)) = direction {
+        trace.decide(DIRECTION_RULE, "part", "chosen", &says, detail);
+    }
     trace.decide(
         RULE,
         "part",
@@ -407,8 +427,16 @@ pub fn plan(analysis: &Value, mesh: &Value, resources: &Value) -> Result<Value, 
 pub fn build(analysis: &Value, mesh: &Value, resources: &Value) -> Result<Plan, String> {
     let requested = crate::resources::workholding_option(resources)?;
     let selected = requested == Some("vise_flip_face");
-    let defaults = Options { stock_width_limit: crate::machines::dimensioned_vise(resources).and_then(|v| v["max_jaw_opening_mm"].as_f64()), ..Options::default() };
-    let original = crate::plan::build(analysis, Some(mesh), &defaults)?;
+    // The main direction is chosen from the part whichever option is asked for; flip-and-face
+    // is planned from the top only, so it is unavailable (below) when the part's main direction
+    // is another.
+    let (defaults, direction) = ordinary_options(analysis, mesh, resources)?;
+    let mut original = crate::plan::build(analysis, Some(mesh), &defaults)?;
+    if let Some((says, detail)) = direction {
+        let mut trace = Trace::take_plan(&mut original);
+        trace.decide(DIRECTION_RULE, "part", "chosen", &says, detail);
+        trace.store_plan(&mut original);
+    }
     let availability: Result<(f64, Value, Point, Point), String> = (|| {
         let vise = crate::machines::dimensioned_vise(resources)
             .ok_or("a mill with a dimensioned vise is required (jaw width, height and opening)")?;
@@ -419,6 +447,9 @@ pub fn build(analysis: &Value, mesh: &Value, resources: &Value) -> Result<Plan, 
             return Err(
                 "explicit clamping proposals retain their original stock and setup contract".into(),
             );
+        }
+        if defaults.rough_from != "top" {
+            return Err(format!("flip-and-face is planned from the top direction only, and this part's main direction is {}", defaults.rough_from));
         }
         let eligible = original
             .setups
