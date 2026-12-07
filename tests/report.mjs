@@ -695,7 +695,8 @@ async function checkRealPlans() {
   }
 }
 await Promise.all([checkRealPlans(),checkRealPlans()]);
-assert.equal(tasks.length,24,'all 12 committed meshes on both machines');
+assert.equal(next,tasks.length,'every committed mesh was checked on both machines');
+assert.ok(meshPaths.length>=14,'the committed meshes were found');
 assert.ok(setupsChecked>=44);
 console.log(`Real fixture diagrams: ${setupsChecked} setups, ${labelsChecked-nonPlanLabels} measured labels, ${minPt}–${maxPt} pt; PDF calls and clearances passed.`);
 
