@@ -12,10 +12,6 @@ use std::collections::HashMap;
 /// Twice a triangle's area (mm²) at or below which camlib's surface mesh calls it degenerate, at
 /// the tolerance of 1e-5 mm that the job gives it.
 const NO_AREA: f64 = 1e-10;
-/// Roughing works from a part mesh whose sections can have vertices a few microns apart, so it gets a
-/// tolerance a little coarser than the drilling one: offsetting those outlines at 1e-5 mm trips the
-/// offset library's validity check.
-const ROUGHING_TOLERANCE: f64 = 1e-4;
 /// Thread milling passes, unless the tool says otherwise: the thread depth in two radial steps,
 /// then one spring pass at full depth.
 const RADIAL_PASSES: u64 = 2;
@@ -499,7 +495,6 @@ fn roughing<'a>(cx: &mut SetupCut<'a>, op: &model::Roughing, technology: Technol
         "limits": {"contain": stock_band(cx, op_id, num(s, "diameter")? / 2.)},
     });
     cutting(&mut out, s, true)?;
-    out["tolerance_mm"] = json!(ROUGHING_TOLERANCE);
     cx.notes.push(format!("{op_id}: clears in raster passes ({}), leaving {} mm on the walls and {} mm on the floors ({}); enters from the stock edge or by a {ENTRY_ANGLE_DEG}° helix ({}); its tool centre stays within one cutter radius and {} mm of the stock ({})",
         cite("process.roughing.clearing"), show(radial), show(bottom), cite("process.roughing.allowance"), cite("process.entry.helix"), show(REGION_AIR_MM), cite("process.roughing.region")));
     if setup.flip_role.as_deref() == Some("sacrificial_grip") && op.web_mm == 0. {
