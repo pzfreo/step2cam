@@ -12,6 +12,10 @@ use std::collections::HashMap;
 /// Twice a triangle's area (mm²) at or below which camlib's surface mesh calls it degenerate, at
 /// the tolerance of 1e-5 mm that the job gives it.
 const NO_AREA: f64 = 1e-10;
+/// The flat-area region is the part's shadow offset by the cutter, and that offset leaves specks of a few
+/// microns where fillets meet. camlib drops a speck below the area its tolerance sets and now refuses one above
+/// it, so this is coarser than the drilling tolerance.
+const FLATS_TOLERANCE: f64 = 5e-4;
 /// Thread milling passes, unless the tool says otherwise: the thread depth in two radial steps,
 /// then one spring pass at full depth.
 const RADIAL_PASSES: u64 = 2;
@@ -538,6 +542,7 @@ fn flats<'a>(cx: &mut SetupCut<'a>, floor_z: f64, technology: Technology, op_id:
         "entry": {"kind": "ramp", "angle_rad": ENTRY_ANGLE_DEG.to_radians(), "min_length_mm": num(s, "diameter")?},
     });
     cutting(&mut out, s, true)?;
+    out["tolerance_mm"] = json!(FLATS_TOLERANCE);
     Ok(Some((out, spec)))
 }
 
