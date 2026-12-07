@@ -559,7 +559,8 @@ assert.ok(boreEdges.length&&boreEdges.every(s=>s.points.every(p=>Math.abs(Math.h
 for (const view of boreView.views) checkLabels(view,'bore pickup');
 const walk = dir => readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(join(dir,e.name)):[join(dir,e.name)]);
 const fixtureRoot = fileURLToPath(new URL('./fixtures/',import.meta.url));
-const meshPaths = walk(fixtureRoot).filter(p=>p.endsWith('.mesh.json'));
+// rust-golden/inputs holds the frozen parity-test inputs, not extra fixtures to plan.
+const meshPaths = walk(fixtureRoot).filter(p=>p.endsWith('.mesh.json')&&!p.includes('/rust-golden/'));
 const rust = fileURLToPath(new URL('../rust/',import.meta.url));
 const built = await exec('cargo',['build','--release','--example','process','--message-format=json'],{cwd:rust,maxBuffer:32*1024*1024});
 const executable = built.stdout.trim().split('\n').map(line=>JSON.parse(line)).findLast(m=>m.reason==='compiler-artifact'&&m.target.name==='process'&&m.executable)?.executable;

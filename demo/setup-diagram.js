@@ -403,7 +403,7 @@ function setupDiagram(data, setup, format = String) {
       add('rect', 'bed', { x: Math.min(...jaws.map(j => j.min[0])) - 4 * unit, y: bed - 4 * unit, width: Math.max(...jaws.map(j => j.max[0])) - Math.min(...jaws.map(j => j.min[0])) + 8 * unit, height: 4 * unit });
     }
     const alongY = vertical === 2 && (c.fixed_jaw?.startsWith('y') || c.faces?.[0]?.includes('.y.'));
-    const nearIndex = alongY ? (c.jaws || []).reduce((best, j, i, all) => j.min[1] < all[best].min[1] ? i : best, 0) : -1;
+    const nearIndex = alongY && c.jaws?.length ? (c.jaws || []).reduce((best, j, i, all) => j.min[1] < all[best].min[1] ? i : best, 0) : -1;
     jaws.forEach((jaw, i) => { if (i !== nearIndex) rect('jaw', jaw); });
     for (const p of c.parallels || []) rect('parallel', p);
     if (heldStock && stock) rect('stock-body', stock);
