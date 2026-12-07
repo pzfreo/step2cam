@@ -18,7 +18,9 @@ fn post_plate(name: &str) {
         let report = step2cam::post::post_setup(&program["job"], &library, "haas-vf2", setup);
         println!("{name}/{setup}: released={}, accepted={}, findings={}, refusal={}",
             report["released"], report["accepted"], report["findings"], report["refused"]);
-        if setup == "top" {
+        // camlib 06d648d proves the simple plate's top moves gouge-free (no findings, released with only the
+        // unchecked-machine risk accepted, as bottom and front are); the complex plate's top is still refused.
+        if setup == "top" && name != "plate" {
             // Maintainer-approved shipping expectation: camlib cannot prove the
             // final top-setup moves gouge-free at 0.05 mm, with zero definite
             // gouge cells. Revisit when camlib's proof near walls improves.
@@ -45,7 +47,7 @@ fn post_plate(name: &str) {
             assert!(material["sweep_proof"]["unproven_moves"].as_u64().unwrap() > 0);
             continue;
         }
-        assert!(matches!(setup, "bottom" | "front"), "unreviewed setup {setup}");
+        assert!(matches!(setup, "bottom" | "front") || (setup == "top" && name == "plate"), "unreviewed setup {setup}");
         assert_eq!(report["released"], true);
         assert!(report["refused"].is_null());
         assert_eq!(report["accepted"], json!(["unchecked_machine"]));
@@ -66,7 +68,7 @@ fn post_plate(name: &str) {
 fn haas_complex_plate_releases_bottom_and_front_and_refuses_top() { post_plate("synthetic/stepped-plate"); }
 
 #[test]
-fn haas_simple_plate_releases_bottom_and_refuses_top() { post_plate("plate"); }
+fn haas_simple_plate_releases_every_setup() { post_plate("plate"); }
 
 #[test]
 fn declared_gouge_tolerance_reaches_material_proof_and_the_same_posted_job() {

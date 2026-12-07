@@ -259,6 +259,14 @@ fn curves_and_traverse(out: &mut MachineFields, change: Option<&str>, haas: bool
         "unknown: full machine collision geometry; vise dimensions alone are insufficient".into(),
     );
     out.coverage.insert(
+        "tool_change_tip_within_mm".into(),
+        "covered: only for a preserve_carriage tool change (a lathe turret); mills here change at a fixed position, so it is left unset".into(),
+    );
+    out.coverage.insert(
+        "tool_xy_offsets_mm".into(),
+        "covered: per-tool XY offsets belong to a turret; this adapter's tools share one spindle axis, so none are declared".into(),
+    );
+    out.coverage.insert(
         "thread_lead_decimals".into(),
         "covered: thread milling is arc motion with no lead word (a lathe G32 feature), so it is left unset".into(),
     );
