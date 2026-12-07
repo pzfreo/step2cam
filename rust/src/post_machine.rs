@@ -259,6 +259,10 @@ fn curves_and_traverse(out: &mut MachineFields, change: Option<&str>, haas: bool
         "unknown: full machine collision geometry; vise dimensions alone are insufficient".into(),
     );
     out.coverage.insert(
+        "thread_lead_decimals".into(),
+        "covered: thread milling is arc motion with no lead word (a lathe G32 feature), so it is left unset".into(),
+    );
+    out.coverage.insert(
         "motion_policy".into(),
         "covered: adapter does not request optional scheduling policy".into(),
     );
