@@ -532,6 +532,9 @@ fn flats<'a>(cx: &mut SetupCut<'a>, floor_z: f64, technology: Technology, op_id:
         "kind": "flat", "id": op_id, "tool": id(s), "surface": surface(rough)?,
         "floor_z_mm": floor_z, "stepover_mm": stepover, "clearance_z_mm": cx.clearance,
         "retract_z_mm": cx.retract, "feed_z_mm": cx.retract,
+        // The roughing before it leaves its floor allowance standing, and camlib does not plunge a flat end
+        // mill into stock: it ramps down along the run, at the roughing's entry angle.
+        "entry": {"kind": "ramp", "angle_rad": ENTRY_ANGLE_DEG.to_radians()},
     });
     cutting(&mut out, s, true)?;
     Ok(Some((out, spec)))
