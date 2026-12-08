@@ -92,9 +92,7 @@ fn flip_and_face_plans_the_same_from_any_main_direction() {
         let bottom = &out["plan"]["setups"][1];
         assert!(bottom["flip_seating"].is_object(), "{name}");
         assert_eq!(bottom["flip_seating"]["residual_margin_mm"], reference["plan"]["setups"][1]["flip_seating"]["residual_margin_mm"], "{name}");
-        for key in ["grip_height_mm"] {
-            assert_eq!(bottom["flip_seating"][key], reference["plan"]["setups"][1]["flip_seating"][key], "{name}: {key}");
-        }
+        assert_eq!(bottom["flip_seating"]["grip_height_mm"], reference["plan"]["setups"][1]["flip_seating"]["grip_height_mm"], "{name}");
         assert!(out["programs"].as_array().unwrap().len() >= 2, "{name}");
     }
 }
