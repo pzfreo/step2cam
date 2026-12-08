@@ -1441,6 +1441,157 @@
       "^_": {}
      },
      "additionalProperties": false
+    },
+    {
+     "description": "A reamer: it holds one hole fit (fit, such as H7) from a pilot hole the shop drills first (pilot_diameter, smaller than the reamer). It does not cut at its centre.",
+     "type": "object",
+     "required": [
+      "id",
+      "type",
+      "number",
+      "stickout",
+      "holder_length",
+      "holder_diameter",
+      "feed_mm_min",
+      "spindle_rpm",
+      "coolant",
+      "diameter",
+      "overall_length",
+      "flute_length",
+      "fit",
+      "pilot_diameter"
+     ],
+     "properties": {
+      "id": {
+       "type": "string",
+       "minLength": 1
+      },
+      "number": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "diameter": {
+       "type": "number",
+       "exclusiveMinimum": 0
+      },
+      "overall_length": {
+       "type": "number",
+       "exclusiveMinimum": 0
+      },
+      "stickout": {
+       "type": "number",
+       "exclusiveMinimum": 0
+      },
+      "holder_length": {
+       "type": "number",
+       "exclusiveMinimum": 0
+      },
+      "holder_diameter": {
+       "type": "number",
+       "exclusiveMinimum": 0
+      },
+      "feed_mm_min": {
+       "type": "number",
+       "exclusiveMinimum": 0
+      },
+      "spindle_rpm": {
+       "type": "number",
+       "exclusiveMinimum": 0
+      },
+      "coolant": {
+       "enum": [
+        "off",
+        "flood",
+        "mist"
+       ]
+      },
+      "flutes": {
+       "description": "Number of flutes, from the tool's source. Absent: camlib is told 2 for a drill or spot drill, 3 otherwise, and the job's notes say so.",
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 1000
+      },
+      "material": {
+       "description": "What the tool's cutting part is made of, from its source: carbide or hss (high-speed steel). Absent: camlib is told carbide, and the job's notes say so.",
+       "enum": [
+        "carbide",
+        "hss"
+       ]
+      },
+      "shank_diameter": {
+       "type": "number",
+       "exclusiveMinimum": 0
+      },
+      "length_register": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "retract_feed_mm_min": {
+       "type": "number",
+       "exclusiveMinimum": 0
+      },
+      "type": {
+       "const": "reamer"
+      },
+      "flute_length": {
+       "type": "number",
+       "exclusiveMinimum": 0
+      },
+      "cutting_data": {
+       "type": "object",
+       "propertyNames": {
+        "enum": [
+         "P",
+         "M",
+         "K",
+         "N",
+         "S",
+         "H"
+        ]
+       },
+       "additionalProperties": {
+        "type": "object",
+        "properties": {
+         "feed_mm_min": {
+          "type": "number",
+          "exclusiveMinimum": 0
+         },
+         "spindle_rpm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+         },
+         "plunge_mm_min": {
+          "type": "number",
+          "exclusiveMinimum": 0
+         },
+         "stepdown_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+         },
+         "stepover_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+         }
+        },
+        "additionalProperties": false
+       },
+       "description": "Cutting data for a workpiece material's ISO 513 group, in place of the tool's own."
+      },
+      "fit": {
+       "type": "string",
+       "minLength": 1,
+       "description": "The hole fit it holds, such as H7: matched, ignoring case and spaces at the ends, to the fit Specify's answer asks for."
+      },
+      "pilot_diameter": {
+       "type": "number",
+       "exclusiveMinimum": 0,
+       "description": "The diameter the hole is drilled to before reaming (smaller than diameter): the shop's reaming allowance for this reamer."
+      }
+     },
+     "patternProperties": {
+      "^_": {}
+     },
+     "additionalProperties": false
     }
    ]
   },

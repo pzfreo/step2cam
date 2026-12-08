@@ -40,6 +40,8 @@ pub(super) struct Hole {
     enlargements: Vec<Enlargement>,
     pub(super) csink: Value,
     thread: Option<Tapped>,
+    /// The fit it is reamed to (`H7`): a through, unthreaded hole a fit is asked for.
+    fit: Option<String>,
 }
 
 /// The thread a hole gets: its size, and where it runs in the setup.
@@ -140,6 +142,44 @@ pub(super) fn threads(analysis: &Value, trace: &mut Trace) -> HashMap<String, Th
     found
 }
 
+/// The fits asked for on holes, by hole feature id: Specify's `hole.function:<hole or pattern>`
+/// = `fit:H7`, a pattern's answer going to its member holes. Which of them are reamed is
+/// [`reamable`]'s to say.
+pub(super) fn fits(analysis: &Value) -> HashMap<String, String> {
+    let features: Vec<&Value> = analysis["features"].as_array().into_iter().flatten().collect();
+    let faces_of = |f: &Value| -> Vec<u64> { f["faces"].as_array().into_iter().flatten().filter_map(Value::as_u64).collect() };
+    let mut found = HashMap::new();
+    let answers = super::answers::answers(analysis);
+    for (key, value) in answers.as_object().into_iter().flatten() {
+        let (Some(target), Some(fit)) = (key.strip_prefix("hole.function:"), value.as_str().and_then(|v| v.strip_prefix("fit:"))) else { continue };
+        let fit = fit.trim();
+        let Some(feature) = features.iter().find(|f| f["id"].as_str() == Some(target)).filter(|_| !fit.is_empty()) else { continue };
+        if feature["family"] == "holes" {
+            found.insert(target.to_string(), fit.to_string());
+            continue;
+        }
+        let own = faces_of(feature);
+        for hole in features.iter().filter(|f| f["family"] == "holes") {
+            let faces = faces_of(hole);
+            if !faces.is_empty() && faces.iter().all(|x| own.contains(x)) {
+                found.insert(hole["id"].as_str().unwrap_or("").to_string(), fit.to_string());
+            }
+        }
+    }
+    found
+}
+
+/// The fitted holes that are reamed: through holes with no thread asked for. A blind hole would
+/// need a reamer that cuts to its floor and room below the pilot's point; it keeps its warning.
+pub(super) fn reamable(analysis: &Value, fits: &HashMap<String, String>, threads: &HashMap<String, Thread>) -> HashSet<String> {
+    analysis["features"].as_array().into_iter().flatten()
+        .filter(|f| f["family"] == "holes" && f["record"]["bottom"] == "through")
+        .filter_map(|f| f["id"].as_str())
+        .filter(|id| fits.contains_key(*id) && !threads.contains_key(*id))
+        .map(String::from)
+        .collect()
+}
+
 /// A hole placed in a setup.
 pub(super) struct Placed {
     pub(super) setup: &'static str,
@@ -159,7 +199,7 @@ pub(super) struct Refused {
 }
 
 /// A hole as setup-frame geometry, or why it is skipped. The outer error stops planning.
-pub(super) fn hole_geometry(feature: &Value, cx: &Context, thread: Option<&Thread>) -> Result<Result<Placed, Refused>, String> {
+pub(super) fn hole_geometry(feature: &Value, cx: &Context, thread: Option<&Thread>, fit: Option<&String>) -> Result<Result<Placed, Refused>, String> {
     let record = &feature["record"];
     let id = feature["id"].as_str().unwrap_or("").to_string();
     let axis0 = unit(v3(&record["axis"])?)?;
@@ -237,6 +277,7 @@ pub(super) fn hole_geometry(feature: &Value, cx: &Context, thread: Option<&Threa
         enlargements,
         csink: Value::Null,
         thread: None,
+        fit: if thread.is_none() && bottom_kind == "through" { fit.cloned() } else { None },
     };
     let mut warnings = vec![];
     if bottom_kind == "through" {
@@ -288,7 +329,7 @@ pub(super) fn hole_operations(holes: &[Hole]) -> Vec<model::Cut> {
     }
     let same = |a: &Hole, b: &Hole| {
         a.diameter == b.diameter && a.top_z == b.top_z && a.bore_top_z == b.bore_top_z && a.bottom_z == b.bottom_z
-            && a.bottom == b.bottom && a.exit_clear == b.exit_clear
+            && a.bottom == b.bottom && a.exit_clear == b.exit_clear && a.fit == b.fit
     };
     let mut groups: Vec<Group> = vec![];
     for h in holes {
@@ -306,6 +347,7 @@ pub(super) fn hole_operations(holes: &[Hole]) -> Vec<model::Cut> {
             .then(x.bottom_z.total_cmp(&y.bottom_z))
             .then(x.bottom.cmp(&y.bottom))
             .then(clear_key(x).total_cmp(&clear_key(y)))
+            .then(x.fit.cmp(&y.fit))
     });
     groups
         .iter()
@@ -319,9 +361,25 @@ pub(super) fn hole_operations(holes: &[Hole]) -> Vec<model::Cut> {
                 exit_clear_mm: (h.bottom == "through").then_some(h.exit_clear),
                 countersinks: g.members.iter().any(|h| !h.csink.is_null())
                     .then(|| g.members.iter().map(|h| Some(h.csink.clone()).filter(|c| !c.is_null())).collect()),
+                reamed_to: None,
             })
         })
         .collect()
+}
+
+/// The fitted holes' reaming, one operation per hole operation they were drilled in (the same
+/// grouping), down the bore from below any counterbore.
+pub(super) fn ream_operations(holes: &[Hole]) -> Vec<model::Cut> {
+    let fitted: Vec<&Hole> = holes.iter().filter(|h| h.fit.is_some()).collect();
+    let owned: Vec<Hole> = fitted.iter().map(|h| Hole { feature: h.feature.clone(), center: h.center, top_z: h.top_z, bore_top_z: h.bore_top_z,
+        bottom_z: h.bottom_z, diameter: h.diameter, bottom: h.bottom.clone(), exit_clear: h.exit_clear, enlargements: vec![],
+        csink: Value::Null, thread: None, fit: h.fit.clone() }).collect();
+    hole_operations(&owned).into_iter().filter_map(|cut| {
+        let model::Cut::Holes(h) = cut else { return None };
+        let fit = fitted.iter().find(|m| m.feature == h.features[0])?.fit.clone()?;
+        Some(model::Cut::Ream(model::Ream { diameter: h.diameter, fit, top_z: h.bore_top_z, bottom_z: h.bottom_z, bottom: h.bottom,
+            centers: h.centers, features: h.features, exit_clear_mm: h.exit_clear_mm }))
+    }).collect()
 }
 
 pub(super) fn counterbore_operations(holes: &[Hole]) -> Vec<model::Cut> {

@@ -5,7 +5,7 @@ use crate::model;
 use crate::trace::Trace;
 use serde_json::{Value, json};
 use std::cell::OnceCell;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 mod answers;
 mod edges;
@@ -326,7 +326,9 @@ pub fn build(analysis: &Value, mesh: Option<&Value>, options: &Options) -> Resul
     // The decision that put each hole in its setup.
     let mut placed: HashMap<String, String> = HashMap::new();
     let asked = threads(analysis, &mut trace);
-    not_acted_on(analysis, &mut trace);
+    let fitted = fits(analysis);
+    let reamed = reamable(analysis, &fitted, &asked);
+    not_acted_on(analysis, &reamed, &mut trace);
     if mesh.is_none() {
         trace.warn("process.no_mesh_checks", "part", "no mesh: hole approaches and what lies beyond through holes were not checked against the part".to_string(), json!({}));
     }
@@ -362,7 +364,7 @@ pub fn build(analysis: &Value, mesh: Option<&Value>, options: &Options) -> Resul
             other => Err(format!("rulebase/rules/process.json: unknown condition {other}")),
         })?;
         match &case["then"] {
-            Value::String(action) if action == "hole" => match hole_geometry(feature, &cx, asked.get(id))? {
+            Value::String(action) if action == "hole" => match hole_geometry(feature, &cx, asked.get(id), fitted.get(id).filter(|_| reamed.contains(id)))? {
                 Ok(Placed { setup: name, hole, warnings: w, blocked }) => {
                     let considered: Vec<Value> = blocked.iter().map(|b| json!({"candidate": b, "rejected": "part material above its opening"})).collect();
                     let says = format!("cut from the {name} setup");
@@ -513,6 +515,7 @@ pub fn build(analysis: &Value, mesh: Option<&Value>, options: &Options) -> Resul
         }
         ops.extend(hole_operations(holes));
         ops.extend(counterbore_operations(holes));
+        ops.extend(ream_operations(holes));
         let mut chamfered: Vec<String> = vec![];
         if let (Some(m), Some(all), true) = (mesh, triangles.as_deref(), ops.iter().any(|o| matches!(o, model::Cut::Roughing(_)))) {
             let part = bounds(&box_corners(part_lo, part_hi).map(|p| frame.point(p)));

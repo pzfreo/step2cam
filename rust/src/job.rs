@@ -451,6 +451,7 @@ fn cut_operations<'a>(cx: &mut SetupCut<'a>, tools: &[&'a Value]) -> Result<(), 
             Cut::Holes(holes_op) => holes(cx, holes_op, technology, &op_id, tool)?,
             Cut::Counterbore(bore_op) => counterbore(cx, bore_op, technology, &op_id, tool)?,
             Cut::Thread(thread_op) => thread(cx, thread_op, technology, &op_id, tool)?,
+            Cut::Ream(ream_op) => ream(cx, ream_op, technology, &op_id, tool)?,
             Cut::Slot(slot_op) => slot(cx, slot_op, technology, &op_id, tool)?,
             Cut::Notch(notch_op) => notch(cx, notch_op, technology, &op_id, tool)?,
             Cut::VChannel(channel) => v_channel(cx, channel, technology, &op_id, tool)?,
@@ -610,6 +611,34 @@ fn counterbore<'a>(cx: &mut SetupCut<'a>, op: &model::Counterbore, technology: T
     let (spec, mill_cut) = tool_or_skip!(tool, technology, cx.notes);
     let mill = &mill_cut;
     Ok(Some((bore(op_id, mill, &op.centers, d, op.floor_z, cx.clearance, cx.retract)?, spec)))
+}
+
+/// Ream drilled pilot holes to size: down to where the pilot is open at full diameter (past the
+/// exit of a through hole, as its drilling allowed), feeding in and out as a G85 cycle.
+fn ream<'a>(cx: &mut SetupCut<'a>, op: &model::Ream, technology: Technology, op_id: &str, tool: Tool<'a>) -> Result<Built<'a>, String> {
+    let label = format!("⌀{} {} ({})", show(op.diameter), op.fit, op.features.join(", "));
+    if op.features.iter().any(|f| !cx.full_diameter_z.contains_key(f)) {
+        cx.notes.push(format!("{op_id}: {label}: the pilot hole is not cut, so it is not reamed"));
+        return Ok(None);
+    }
+    let (spec, cut) = tool_or_skip!(tool, technology, cx.notes);
+    let open_z = op.features.iter().map(|f| cx.full_diameter_z[f]).fold(f64::MIN, f64::max);
+    if open_z > op.bottom_z + 1e-6 {
+        cx.notes.push(format!("{op_id}: {label}: the pilot is open at full diameter only to Z{open_z:.3}, above the bore's end at Z{:.3}; not reamed", op.bottom_z));
+        return Ok(None);
+    }
+    if op.bottom == "through" && open_z > op.bottom_z - 0.05 {
+        cx.notes.push(format!("{op_id}: {label}: the reamer stops at the exit (the stock or the part ends there), so its lead does not clear it: check the exit end of the bore"));
+    }
+    let mut out = json!({
+        "kind": "reaming", "id": op_id, "tool": id(spec), "centers_mm": op.centers,
+        "pilot_diameter_mm": num(spec, "pilot_diameter")?, "depth_z_mm": open_z,
+        "clearance_z_mm": cx.clearance, "retract_z_mm": cx.retract,
+        "retract_feed_mm_min": cut.get("retract_feed_mm_min").and_then(Value::as_f64).unwrap_or(num(&cut, "feed_mm_min")?),
+    });
+    cutting(&mut out, &cut, false)?;
+    cx.notes.push(format!("{op_id}: {label}: reamed with {} from the ⌀{} pilot, feeding in and out (G85); check the fit with a gauge", id(spec), show(num(spec, "pilot_diameter")?)));
+    Ok(Some((out, spec)))
 }
 
 /// A thread whose hole is cut and open deep enough: what tapping and thread milling both use.

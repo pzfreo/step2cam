@@ -81,6 +81,34 @@
    "needed": "an end mill under ⌀{maximum:down2}"
   },
   {
+   "id": "reamer",
+   "tool_type": "reamer",
+   "description": "A reamer of the hole's size (the caller keeps only reamers for the hole's fit) that states the pilot (pre-drill) diameter it wants, smaller than itself, and whose flutes reach the reaming depth.",
+   "inputs": [
+    "diameter",
+    "depth"
+   ],
+   "keep": [
+    {
+     "if": "tool.diameter - diameter <= 0.000001 && diameter - tool.diameter <= 0.000001",
+     "else_reject": "{tool.id}: ⌀{tool.diameter:raw} is not the ⌀{diameter} hole's size"
+    },
+    {
+     "if": "tool.pilot_diameter < tool.diameter && tool.pilot_diameter > 0",
+     "else_reject": "{tool.id}: states no pilot (pre-drill) diameter smaller than itself"
+    },
+    {
+     "if": "tool.flute_length >= depth",
+     "else_reject": "{tool.id}: its {tool.flute_length:raw} mm flutes do not reach {depth} mm down"
+    }
+   ],
+   "prefer": {
+    "largest": "tool.pilot_diameter",
+    "ties": "first"
+   },
+   "needed": "a ⌀{diameter} reamer that states its pilot (pre-drill) diameter, with flutes of at least {depth:up2} mm"
+  },
+  {
    "id": "pocket_mill",
    "tool_type": "end_mill",
    "description": "The largest end mill narrower than the width whose flutes reach the depth.",

@@ -5,12 +5,12 @@ use std::{fmt, str::FromStr};
 /// An operation's kind: its `kind` in the plan.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum OpKind { Facing, Roughing, Flats, SpotDrill, Holes, Counterbore, Slot, Notch, VChannel, WallFinish, EdgeChamfer, Thread }
+pub enum OpKind { Facing, Roughing, Flats, SpotDrill, Holes, Counterbore, Slot, Notch, VChannel, WallFinish, EdgeChamfer, Ream, Thread }
 
 impl OpKind {
     /// Every kind, in the order `rulebase/rules/sequence.json` cuts them.
-    pub const ALL: [OpKind; 12] = [OpKind::Facing, OpKind::Roughing, OpKind::Flats, OpKind::SpotDrill, OpKind::Holes, OpKind::Counterbore,
-        OpKind::Slot, OpKind::Notch, OpKind::VChannel, OpKind::WallFinish, OpKind::EdgeChamfer, OpKind::Thread];
+    pub const ALL: [OpKind; 13] = [OpKind::Facing, OpKind::Roughing, OpKind::Flats, OpKind::SpotDrill, OpKind::Holes, OpKind::Counterbore,
+        OpKind::Slot, OpKind::Notch, OpKind::VChannel, OpKind::WallFinish, OpKind::EdgeChamfer, OpKind::Ream, OpKind::Thread];
 
     /// The kind as the plan writes it: `v_channel`.
     pub fn name(self) -> &'static str {
@@ -26,6 +26,7 @@ impl OpKind {
             OpKind::VChannel => "v_channel",
             OpKind::WallFinish => "wall_finish",
             OpKind::EdgeChamfer => "edge_chamfer",
+            OpKind::Ream => "ream",
             OpKind::Thread => "thread",
         }
     }
@@ -44,6 +45,7 @@ impl OpKind {
             OpKind::VChannel => "V-channel",
             OpKind::WallFinish => "wall finishing pass",
             OpKind::EdgeChamfer => "chamfer",
+            OpKind::Ream => "reaming",
             OpKind::Thread => "thread",
         }
     }
@@ -62,6 +64,7 @@ impl OpKind {
             OpKind::VChannel => "process.v_channel",
             OpKind::WallFinish => "process.wall_finish",
             OpKind::EdgeChamfer => "process.edge_chamfer",
+            OpKind::Ream => "process.ream",
             OpKind::Thread => "process.thread",
         }
     }

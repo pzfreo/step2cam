@@ -156,6 +156,12 @@ pub fn example_tap(major: f64, pitch: f64, chamfer: f64) -> Value {
         "flute_style":"spiral_flute"})
 }
 
+pub fn example_reamer(diameter: f64, fit: &str, pilot: f64) -> Value {
+    json!({"id": format!("reamer{diameter}{}", fit.to_lowercase()), "type": "reamer", "number": 12, "diameter": diameter, "fit": fit,
+        "pilot_diameter": pilot, "flute_length": 30, "overall_length": 100, "stickout": 50, "holder_length": 40,
+        "holder_diameter": 20, "feed_mm_min": 120, "spindle_rpm": 400, "coolant": "flood"})
+}
+
 /// Only the additional, deliberately retained frame below the roughing floor.
 /// This is outside the part's XY box; material inside that box remains fully counted.
 pub fn extra_frame_web(out: &Value) -> f64 {

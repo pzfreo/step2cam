@@ -37,6 +37,12 @@ The plan says **what** to cut, independent of tools and machine.
     the part altogether;
   - `counterbore`: the enlargements at hole mouths (spotfaces, counterbores, stepped mouths),
     widest and outermost first;
+  - `ream`: through holes with no thread whose drawing asks a fit (Specify's hole function
+    `fit:H7`), reamed to size after they are drilled, with `fit` and the hole's `diameter`. When
+    the tools are resolved and the library has a reamer of that size and fit, the hole's `holes`
+    operation is drilled to the reamer's `pilot_diameter` and carries `reamed_to`, the drawn
+    diameter. With none, the ream is left out, the hole is drilled to size, and a warning says
+    the fit is not held. A blind or threaded hole with a fit is not reamed; its fit is warned of;
   - `thread`: internal threads, from Specify's answers (see [Threads](#threads)). A blind thread
     whose depth is the default, not asked for, carries `default_depth: true`;
   - `slot`: a closed slot with round ends, cut to size with a camlib `Pocket` of its outline and

@@ -31,9 +31,14 @@ fn stepped_plate_names_each_requirement_not_acted_on() {
     assert_eq!(says("datum.A.flatness"), "flatness 0.02 on datum A (face 4): not checked");
     assert_eq!(says("datum.B.control"), "perpendicularity 0.05 on datum B (face 0): not checked");
     assert_eq!(says("datum.C.control"), "perpendicularity 0.05 on datum C (face 5): not checked");
-    let fit = by_key(&found, "hole.function:holes:36");
-    assert_eq!(fit["features"], json!(["holes:36"]));
-    assert!(fit["says"].as_str().unwrap().starts_with("fit H7 on the ⌀10 hole: not held"), "{fit}");
+    // The ⌀10 H7 hole goes through and has no thread: it is reamed, so not warned of here. With
+    // no ⌀10 H7 reamer in the library, resolving the tools warns of it instead.
+    assert!(!found.iter().any(|d| d["requirements"].as_array().unwrap().iter().any(|k| k == "hole.function:holes:36")));
+    let resolved = common::finished(&plan, &common::example_tools());
+    let fit: Vec<&Value> = resolved["decisions"].as_array().unwrap().iter().filter(|d| d["rule"] == "requirement.not_acted_on@1" && d["says"].as_str().unwrap().starts_with("fit H7")).collect();
+    assert_eq!(fit.len(), 1, "{fit:?}");
+    assert_eq!(fit[0]["features"], json!(["holes:36"]));
+    assert_eq!(fit[0]["says"], "fit H7 on the ⌀10 hole: not held: no H7 reamer of that size in the library, so they are drilled to the drawn size");
     // One warning for the position tolerances; the general pattern has none (Specify asks none).
     let position = by_key(&found, "hole.position:holes:36");
     let mut keys: Vec<&str> = position["requirements"].as_array().unwrap().iter().map(|k| k.as_str().unwrap()).collect();
@@ -49,7 +54,8 @@ fn stepped_plate_names_each_requirement_not_acted_on() {
         "part.material", "part.coating", "part.heat_treatment", "part.locating", "datum.A"] {
         assert!(!keys.contains(&key), "{key}: {keys:?}");
     }
-    assert_eq!(found.len(), 8, "{found:#?}");
+    // The H7 fit is acted on: the hole goes through, so it is reamed.
+    assert_eq!(found.len(), 7, "{found:#?}");
 }
 
 #[test]
@@ -96,7 +102,10 @@ fn a_fit_on_a_pattern_names_its_holes() {
     let mut analysis = fixture("plate.analysis.json");
     analysis["table"] = json!({"rows": []}); // only the answer below, not what the file's PMI states
     analysis["resume"] = json!({"answers": {"hole.function:hole_patterns.grid:6.7.8.10.11.13": "fit:H7"}});
-    let plan = capp::plan::plan(&analysis, None, &Default::default()).unwrap();
+    let planned = capp::plan::plan(&analysis, None, &Default::default()).unwrap();
+    // Through holes: reamed, so warned of only when no reamer of the fit is in the library.
+    assert!(!planned["decisions"].as_array().unwrap().iter().any(|d| d["rule"] == "requirement.not_acted_on@1"), "{}", planned["decisions"]);
+    let plan = common::finished(&planned, &common::example_tools());
     let fits: Vec<&Value> = plan["decisions"].as_array().unwrap().iter().filter(|d| d["rule"] == "requirement.not_acted_on@1").collect();
     assert_eq!(fits.len(), 1, "{fits:?}");
     let mut holes: Vec<&str> = fits[0]["features"].as_array().unwrap().iter().map(|f| f.as_str().unwrap()).collect();

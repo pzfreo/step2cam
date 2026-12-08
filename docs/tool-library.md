@@ -65,7 +65,7 @@ on purpose.
   M6 that moves there). camlib plans every new tool's first move down from there and checks
   it; a post must start from the same position, so the program and the plan agree. By default it is over X0 Y0, at the clearance height
   plus the longest gauge length, so every tool's tip is above the clearance height.
-- `tools`: every tool needs `id`, `type` (`end_mill`, `drill`, `spot_drill`, `tap`, `thread_mill` or `chamfer_mill`), `number`,
+- `tools`: every tool needs `id`, `type` (`end_mill`, `drill`, `spot_drill`, `tap`, `thread_mill`, `chamfer_mill` or `reamer`), `number`,
   `diameter`, `overall_length`, `stickout`, `holder_length`, `holder_diameter`,
   `spindle_rpm` and `coolant`; tools other than taps also need `feed_mm_min`. By type:
   - **End mills:** `flute_length`, `plunge_mm_min`, `stepdown_mm` and `stepover_mm`.
@@ -81,6 +81,11 @@ on purpose.
     `plunge_mm_min`.
   - **Chamfer mills:** `flute_length`, `angle` (90 is the only one used), `tip_diameter` and
     `plunge_mm_min`.
+  - **Reamers:** `flute_length`, `fit` (the hole fit it holds, such as `H7`) and
+    `pilot_diameter`: the hole your shop drills before this reamer, smaller than it. That is
+    the reaming allowance, and it is yours to state: step2cam takes no allowance from a table,
+    and does not use a reamer without one. A hole a fit is asked for is reamed only with a
+    reamer of its size and the same fit.
 
   There are no defaults for these: camlib checks the holder against the stock, so a guessed
   holder would make that check meaningless. Optional: `shank_diameter`, `length_register`
@@ -120,6 +125,7 @@ How each operation gets a tool:
 | `holes` | `Drilling` | the largest drill no bigger than the hole and within `drill_tolerance_mm` of it |
 | `holes` with no such drill | `Bore` (helical) | the largest end mill that fits |
 | `counterbore` | `Bore` (helical) | the largest end mill that fits |
+| `ream` | `Reaming` (feed in and out, G85) | a `reamer` of the hole's size and fit, preferring the largest pilot; the hole's `holes` operation is then drilled to that pilot diameter |
 | `thread` | `ThreadMilling` (internal, helical, climb) | the largest thread mill whose pitch range takes the pitch, whose tooth fits the drilled hole, whose neck clears the thread crests and which reaches the thread's bottom |
 | `slot` | `Pocket` | the largest end mill that fits |
 | `notch` | `Pocket` | the largest end mill narrower than the width that reaches the depth |

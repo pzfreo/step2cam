@@ -207,6 +207,8 @@ pub enum Cut {
     WallFinish(WallFinish),
     /// Chamfers edges, or cuts edge rounds as chamfers.
     EdgeChamfer(EdgeChamfer),
+    /// Reams fitted holes to size, after they are drilled to the reamer's pilot diameter.
+    Ream(Ream),
 }
 
 impl Cut {
@@ -225,6 +227,7 @@ impl Cut {
             Cut::VChannel(_) => OpKind::VChannel,
             Cut::WallFinish(_) => OpKind::WallFinish,
             Cut::EdgeChamfer(_) => OpKind::EdgeChamfer,
+            Cut::Ream(_) => OpKind::Ream,
         }
     }
 
@@ -240,6 +243,7 @@ impl Cut {
             Cut::Notch(c) => Some(&c.features),
             Cut::VChannel(c) => Some(&c.features),
             Cut::EdgeChamfer(c) => Some(&c.features),
+            Cut::Ream(c) => Some(&c.features),
         }
     }
 }
@@ -325,6 +329,33 @@ pub struct Holes {
     /// of the holes has a countersink.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub countersinks: Option<Vec<Option<Value>>>,
+    /// The drawn diameter, when the holes are drilled to a reamer's pilot diameter (`diameter`)
+    /// and reamed to this afterwards. Rule 1: set when the tools are chosen.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reamed_to: Option<f64>,
+}
+
+/// Fitted through holes of one size, reamed to it.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Ream {
+    /// The drawn diameter, which the reamer cuts.
+    pub diameter: f64,
+    /// The fit asked for (`H7`).
+    pub fit: String,
+    /// Where the bore starts, below any counterbore.
+    pub top_z: f64,
+    /// The bore's bottom (the exit of a through hole).
+    pub bottom_z: f64,
+    /// `through`.
+    pub bottom: String,
+    /// The holes' centres.
+    pub centers: Vec<Point2>,
+    /// The holes.
+    #[serde(default)]
+    pub features: Vec<String>,
+    /// How far the reamer may go past the exit before it meets the part, as `Holes`.
+    #[serde(default, deserialize_with = "present", skip_serializing_if = "Option::is_none")]
+    pub exit_clear_mm: Option<Option<f64>>,
 }
 
 /// One step of a counterbore or spotface, at the holes that share it.

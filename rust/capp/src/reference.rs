@@ -77,6 +77,7 @@ pub(crate) fn iso14649(op: &Operation, tool_type: Option<&str>) -> Option<Value>
     let (open, bottom) = match &op.cut {
         Cut::Notch(notch) => (notch.open, Some(notch.bottom.as_str())),
         Cut::Holes(holes) => (false, Some(holes.bottom.as_str())),
+        Cut::Ream(ream) => (false, Some(ream.bottom.as_str())),
         Cut::Slot(slot) => (false, Some(slot.bottom.as_str())),
         _ => (false, None),
     };

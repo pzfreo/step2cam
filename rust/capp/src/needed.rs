@@ -41,6 +41,7 @@ pub(crate) fn for_operation_with_context(op: &Operation, top: f64, library: &Lib
         Cut::Holes(c) => (c.bottom_z, c.bottom == "through"),
         Cut::Counterbore(c) => (c.floor_z, false),
         Cut::Thread(c) => (c.bottom_z, false),
+        Cut::Ream(c) => (c.bottom_z, c.bottom == "through"),
         Cut::Slot(c) => (c.floor_z, c.bottom == "through"),
         Cut::Notch(c) => (c.floor_z, c.bottom == "through"),
         Cut::VChannel(c) => (c.root_z, false),
@@ -63,6 +64,9 @@ pub(crate) fn for_operation_with_context(op: &Operation, top: f64, library: &Lib
             Query { text: format!("{drill}, or {}", bore.text), flutes: bore.flutes, base }
         }
         Cut::Counterbore(counterbore) => mill("bore_mill", &[("diameter", counterbore.diameter)])?,
+        // The selector's words, with the fit it must hold (the caller matches fits as text).
+        Cut::Ream(ream) => Query::plain(library.needed("reamer", &[("diameter", ream.diameter), ("depth", depth)])?
+            .replacen(" reamer", &format!(" {} reamer", ream.fit), 1)),
         Cut::Slot(slot) => mill("bore_mill", &[("diameter", slot.width)])?,
         Cut::Notch(notch) => mill("pocket_mill", &[("width", notch.width), ("depth", depth)])?,
         Cut::Facing { .. } | Cut::Roughing(_) | Cut::Flats { .. } | Cut::WallFinish(_) => mill("largest_end_mill", &[])?,
@@ -173,6 +177,7 @@ fn top_z(op: &Operation) -> Option<f64> {
         Cut::Holes(c) => Some(c.top_z),
         Cut::Counterbore(c) => Some(c.top_z),
         Cut::Thread(c) => Some(c.top_z),
+        Cut::Ream(c) => Some(c.top_z),
         Cut::Slot(c) => Some(c.top_z),
         Cut::Notch(c) => Some(c.top_z),
         Cut::VChannel(c) => Some(c.top_z),

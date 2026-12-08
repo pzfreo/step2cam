@@ -1004,7 +1004,7 @@ function buildFeatureList(m) {
 }
 
 function shortName(op) {
-  const names = { spot_drill: "Spot drill", facing: "Facing", roughing: "Roughing", flats: "Flats", wall_finish: "Walls", edge_chamfer: "Chamfer", slot: "Slot", notch: op.open ? "Notch" : "Slot", v_channel: "V", thread: op.spec, counterbore: "C'bore" };
+  const names = { spot_drill: "Spot drill", facing: "Facing", roughing: "Roughing", flats: "Flats", wall_finish: "Walls", edge_chamfer: "Chamfer", slot: "Slot", notch: op.open ? "Notch" : "Slot", v_channel: "V", thread: op.spec, counterbore: "C'bore", ream: `⌀${op.diameter} ${op.fit}` };
   return names[op.kind] || `⌀${op.diameter}`;
 }
 

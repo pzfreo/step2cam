@@ -35,6 +35,8 @@ fn untraced(plan: &Value) -> Value {
         }
     }
     for setup in plan["setups"].as_array_mut().into_iter().flatten() {
+        // Also newer than the baseline: reaming fitted holes (#42).
+        if let Some(ops) = setup["operations"].as_array_mut() { ops.retain(|o| o["kind"] != "ream"); }
         for op in setup["operations"].as_array_mut().into_iter().flatten() {
             op.as_object_mut().map(|o| o.remove("because"));
         }

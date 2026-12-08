@@ -102,6 +102,15 @@
    "exact": false,
    "note": "Counterbore_hole is the whole compound feature, bore and enlargement; this operation cuts only the enlargement (a counterbore or spotface)"
   },
+  "ream": {
+   "feature": "Round_hole",
+   "operation": "reaming",
+   "exact": true,
+   "bottom_condition": {
+    "through": "Through_bottom_condition"
+   },
+   "note": "a drilled pilot hole reamed to size: ISO 14649-11's reaming, a drilling-type operation"
+  },
   "thread": {
    "feature": "Thread",
    "operation": null,

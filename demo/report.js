@@ -28,12 +28,14 @@ export function operationName(op, setup, plan, format = null) {
   if (op.kind === "roughing") return "Roughing" + where;
   if (op.kind === "counterbore") return `⌀${size(op.diameter)} counterbore` + where;
   if (op.kind === "thread") return `${op.spec ?? "—"} thread` + where;
+  if (op.kind === "ream") return `⌀${size(op.diameter)} ${op.fit} ream` + where;
   if (op.kind === "slot") return `${size(op.width)} × ${size(op.length)} slot` + where;
   if (op.kind === "notch") return `${rounded(op.width)} × ${rounded(op.length)} ${op.open ? "notch" : "slot"}` + where;
   if (op.kind === "v_channel") return `V-channel, ${rounded(op.width)} wide` + where;
   if (op.kind === "flats") return "Finish flats" + where;
   if (op.kind === "wall_finish") return "Finish outside wall" + where;
   if (op.kind === "edge_chamfer") return (op.radius == null ? `${size(op.width)} mm 45° edge chamfer` : `${size(op.width)} chamfer on r${size(op.radius)} edges`) + where;
+  if (op.kind === "holes" && op.reamed_to != null) return `⌀${size(op.diameter)} pilot for ⌀${size(op.reamed_to)} ream` + where;
   if (op.kind === "holes") return `⌀${size(op.diameter)} ${op.bottom === "through" ? "through" : op.bottom === "drill_point" ? "drill point" : op.bottom}` + where;
   return `⌀${size(op.diameter)} ${op.bottom === "through" ? "through" : op.bottom === "drill_point" ? "drill point" : op.bottom}` + where;
 }

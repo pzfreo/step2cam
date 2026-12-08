@@ -41,6 +41,8 @@ assert.deepEqual(reportDocument(data, options), document, 'fixed inputs and date
 
 assert.equal(featureName({ family: 'holes' }), '⌀— hole');
 assert.equal(operationName({ kind: 'counterbore' }, { id: 'top' }, data.plan), '⌀— counterbore');
+assert.equal(operationName({ kind: 'ream', diameter: 8, fit: 'H7' }, { id: 'top' }, data.plan), '⌀8 H7 ream');
+assert.equal(operationName({ kind: 'holes', diameter: 7.8, reamed_to: 8, bottom: 'through' }, { id: 'top' }, data.plan), '⌀7.8 pilot for ⌀8 ream');
 // Every operation kind the plan schema allows has its own name, not the fallback.
 for (const { properties: { kind: { const: kind } } } of JSON.parse(readFileSync(new URL('../schemas/plan-1.schema.json', import.meta.url))).$defs.operation.oneOf) {
   assert.ok(operationName.toString().includes(`op.kind === "${kind}"`), `operationName has no case for ${kind}`);

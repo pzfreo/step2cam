@@ -1,7 +1,7 @@
 //! The shop's resources as CAPP reads them: the tool library, and which tool can cut what.
 //! Every number in it is the shop's (see `schemas/resources-1.schema.json`); nothing here is a
 //! standard.
-use crate::model::{Considered, Counterbore, Cut, Holes, Operation, Setup, Thread};
+use crate::model::{Considered, Counterbore, Cut, Holes, Operation, Ream, Setup, Thread};
 use serde_json::Value;
 use std::collections::HashMap;
 use std::borrow::Cow;
@@ -217,7 +217,9 @@ impl<'a> Library<'a> {
                 "tap" => &["pitch", "tap_type", "chamfer_form", "chamfer_pitches", "thread_length", "shank_diameter"],
                 "thread_mill" => &["tooth_height", "neck_diameter", "neck_length", "plunge_mm_min"],
                 "chamfer_mill" => &["flute_length", "angle", "tip_diameter", "plunge_mm_min"],
-                other => return Err(format!("tool {name}: type must be one of end_mill, drill, spot_drill, thread_mill, tap, chamfer_mill, not {other:?}")),
+                // `fit` is the hole fit it holds (`H7`); `pilot_diameter` the hole it wants drilled first.
+                "reamer" => &["flute_length", "fit", "pilot_diameter"],
+                other => return Err(format!("tool {name}: type must be one of end_mill, drill, spot_drill, thread_mill, tap, chamfer_mill, reamer, not {other:?}")),
             };
             let missing: Vec<&str> = TOOL_KEYS.iter().chain(extra).filter(|k| !(kind == "tap" && **k == "feed_mm_min") && tool.get(**k).is_none()).copied().collect();
             if !missing.is_empty() {
@@ -247,6 +249,10 @@ impl<'a> Library<'a> {
             let shank = tool.get("shank_diameter").and_then(Value::as_f64).unwrap_or(num(tool, "diameter")?);
             if num(tool, "holder_diameter")? < shank {
                 return Err(format!("tool {name}: holder_diameter is smaller than the shank"));
+            }
+            if kind == "reamer" && (tool["fit"].as_str().is_none_or(|f| f.trim().is_empty())
+                || !(num(tool, "pilot_diameter")? > 0. && num(tool, "pilot_diameter")? < num(tool, "diameter")?)) {
+                return Err(format!("tool {name}: a reamer states its fit (such as H7) and a pilot diameter smaller than itself"));
             }
             if kind == "thread_mill" && num(tool, "neck_diameter")? >= num(tool, "diameter")? {
                 return Err(format!("tool {name}: a thread mill's neck must be narrower than its tooth"));
@@ -376,6 +382,12 @@ impl<'a> Library<'a> {
             Cut::Notch(notch) => ("pocket_mill", vec![("width", notch.width), ("depth", notch.top_z - notch.floor_z)]),
             Cut::Thread(thread) => ("thread_mill", vec![("major", thread.major), ("start_diameter", thread.start_diameter), ("pitch", thread.pitch), ("stock_top", top), ("bottom_z", thread.bottom_z)]),
             Cut::VChannel(channel) => ("v_bit", vec![("angle", channel.angle)]),
+            Cut::Ream(ream) => {
+                if tool["type"] == "reamer" && !tool["fit"].as_str().is_some_and(|f| f.trim().eq_ignore_ascii_case(ream.fit.trim())) {
+                    return Err(format!("{name}: it holds {}, not {}", tool["fit"].as_str().unwrap_or("no fit"), ream.fit));
+                }
+                ("reamer", vec![("diameter", ream.diameter), ("depth", self.ream_depth(ream, top))])
+            }
             Cut::EdgeChamfer(chamfer) => ("chamfer_mill", vec![("width", chamfer.width), ("maximum_diameter", chamfer.maximum_diameter.flatten().unwrap_or(f64::INFINITY)), ("depth", top - chamfer.top_z + chamfer.width + TIP_CLEARANCE), ("room", chamfer.room.flatten().unwrap_or(f64::INFINITY))]),
             Cut::Facing { .. } | Cut::Roughing(_) | Cut::Flats { .. } | Cut::SpotDrill(_) | Cut::WallFinish(_) => return Err("tool decision is not suppliable this round".into()),
         };
@@ -404,6 +416,23 @@ impl<'a> Library<'a> {
             }
         }
         Ok((kept, considered))
+    }
+    /// The reamer for `ream`: of its fit (the fit is text, so it is matched here, not in the
+    /// selector), then by the `reamer` selector. Reamers of another fit are turned down by name.
+    pub(crate) fn reamer(&self, ream: &Ream, top: f64) -> Result<(Option<&'a Value>, Vec<Considered>), String> {
+        let depth = self.ream_depth(ream, top);
+        let same = |t: &Value| t["fit"].as_str().is_some_and(|f| f.trim().eq_ignore_ascii_case(ream.fit.trim()));
+        let mut single = Self::new(self.data)?;
+        single.tools = self.tools.iter().copied().filter(|t| t["type"] != "reamer" || same(t)).collect();
+        let (tool, mut considered) = single.select("reamer", &[("diameter", ream.diameter), ("depth", depth)])?;
+        considered.extend(self.tools.iter().filter(|t| t["type"] == "reamer" && !same(t)).map(|t|
+            Considered::rejected(id(t), format!("{}: it holds {}, not {}", id(t), t["fit"].as_str().unwrap_or("no fit"), ream.fit))));
+        Ok((tool, considered))
+    }
+    /// How far a reamer's flutes go into the material: from the stock top through the bore and,
+    /// for a through hole, past its exit.
+    pub(crate) fn ream_depth(&self, ream: &Ream, top: f64) -> f64 {
+        top - ream.bottom_z + if ream.bottom == "through" { self.settings.breakthrough_mm.max(0.) } else { 0. }
     }
     pub(crate) fn has_taps(&self) -> bool { self.tools.iter().any(|t| t["type"] == "tap") }
 

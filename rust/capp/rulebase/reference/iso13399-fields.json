@@ -23,7 +23,8 @@
     "thread_mill",
     "chamfer_mill",
     "spot_drill",
-    "tap"
+    "tap",
+    "reamer"
    ],
    "symbol": null,
    "unit": null,
@@ -41,7 +42,8 @@
     "thread_mill",
     "chamfer_mill",
     "spot_drill",
-    "tap"
+    "tap",
+    "reamer"
    ],
    "symbol": null,
    "unit": null,
@@ -106,7 +108,8 @@
     "thread_mill",
     "chamfer_mill",
     "spot_drill",
-    "tap"
+    "tap",
+    "reamer"
    ],
    "symbol": null,
    "unit": null,
@@ -124,7 +127,8 @@
     "thread_mill",
     "chamfer_mill",
     "spot_drill",
-    "tap"
+    "tap",
+    "reamer"
    ],
    "symbol": null,
    "unit": null,
@@ -142,7 +146,8 @@
     "thread_mill",
     "chamfer_mill",
     "spot_drill",
-    "tap"
+    "tap",
+    "reamer"
    ],
    "symbol": null,
    "unit": null,
@@ -159,7 +164,8 @@
     "drill",
     "thread_mill",
     "chamfer_mill",
-    "spot_drill"
+    "spot_drill",
+    "reamer"
    ],
    "symbol": null,
    "unit": null,
@@ -177,7 +183,8 @@
     "thread_mill",
     "chamfer_mill",
     "spot_drill",
-    "tap"
+    "tap",
+    "reamer"
    ],
    "symbol": null,
    "unit": null,
@@ -195,7 +202,8 @@
     "thread_mill",
     "chamfer_mill",
     "spot_drill",
-    "tap"
+    "tap",
+    "reamer"
    ],
    "symbol": null,
    "unit": null,
@@ -231,7 +239,8 @@
     "thread_mill",
     "chamfer_mill",
     "spot_drill",
-    "tap"
+    "tap",
+    "reamer"
    ],
    "symbol": null,
    "unit": null,
@@ -248,7 +257,8 @@
     "drill",
     "thread_mill",
     "chamfer_mill",
-    "spot_drill"
+    "spot_drill",
+    "reamer"
    ],
    "symbol": null,
    "unit": null,
@@ -266,7 +276,8 @@
     "thread_mill",
     "chamfer_mill",
     "spot_drill",
-    "tap"
+    "tap",
+    "reamer"
    ],
    "symbol": null,
    "unit": null,
@@ -354,7 +365,8 @@
     "thread_mill",
     "chamfer_mill",
     "spot_drill",
-    "tap"
+    "tap",
+    "reamer"
    ],
    "symbol": null,
    "unit": null,
@@ -621,7 +633,8 @@
     "spot_drill",
     "tap",
     "thread_mill",
-    "chamfer_mill"
+    "chamfer_mill",
+    "reamer"
    ],
    "symbol": null,
    "unit": null,
@@ -639,7 +652,8 @@
     "spot_drill",
     "tap",
     "thread_mill",
-    "chamfer_mill"
+    "chamfer_mill",
+    "reamer"
    ],
    "symbol": null,
    "unit": null,
@@ -648,6 +662,66 @@
     "https://www.maford.com/page/ISO_13399_Conversion_Key.aspx",
     "https://www.dormerpramet.com/uk-ie/en/ISO-13399/"
    ]
+  },
+  {
+   "field": "diameter",
+   "types": [
+    "reamer"
+   ],
+   "symbol": null,
+   "unit": "mm",
+   "reason": "Reamer geometry: no ISO 13399 alias for reamers was checked against the cited lists, so none is mapped.",
+   "sources": []
+  },
+  {
+   "field": "overall_length",
+   "types": [
+    "reamer"
+   ],
+   "symbol": null,
+   "unit": "mm",
+   "reason": "Reamer geometry: no ISO 13399 alias for reamers was checked against the cited lists, so none is mapped.",
+   "sources": []
+  },
+  {
+   "field": "shank_diameter",
+   "types": [
+    "reamer"
+   ],
+   "symbol": null,
+   "unit": "mm",
+   "reason": "Reamer geometry: no ISO 13399 alias for reamers was checked against the cited lists, so none is mapped.",
+   "sources": []
+  },
+  {
+   "field": "flute_length",
+   "types": [
+    "reamer"
+   ],
+   "symbol": null,
+   "unit": "mm",
+   "reason": "Reamer geometry: no ISO 13399 alias for reamers was checked against the cited lists, so none is mapped.",
+   "sources": []
+  },
+  {
+   "field": "fit",
+   "types": [
+    "reamer"
+   ],
+   "symbol": null,
+   "unit": null,
+   "reason": "The hole fit the reamer holds (H7), as the shop states it; matched as text to the drawing's fit.",
+   "sources": []
+  },
+  {
+   "field": "pilot_diameter",
+   "types": [
+    "reamer"
+   ],
+   "symbol": null,
+   "unit": "mm",
+   "reason": "The hole the shop drills before this reamer, its reaming allowance; a shop setting, not a reamer property.",
+   "sources": []
   }
  ]
 }

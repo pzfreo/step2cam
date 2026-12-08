@@ -70,7 +70,8 @@ fn plate_from_the_top() {
     let top = &plan["setups"][0];
     // Part 100 x 60 x 10, 2 mm margin, 1 mm on top: Z0 is the stock top.
     assert_same(top["stock"].clone(), json!({"min": [0, 0, -12], "max": [104, 80, 0]}));
-    assert_eq!(kinds(&plan, 0), ["facing", "holes", "holes", "holes"]);
+    // The ⌀8 hole's fit (H7) is reamed after drilling.
+    assert_eq!(kinds(&plan, 0), ["facing", "holes", "holes", "holes", "ream"]);
     assert_eq!(number(&top["operations"][0]["floor_z"]), -1.);
     let holes = of_kind(&plan, 0, "holes");
     let by_d: HashMap<String, &&Value> = holes.iter().map(|o| (o["diameter"].to_string(), o)).collect();

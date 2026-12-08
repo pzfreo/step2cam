@@ -31,7 +31,7 @@ fn engagement(op: &Operation, top: f64, diameter: f64, step: f64, over: f64, all
         Cut::Facing { floor_z } => ((top-floor_z).max(0.).min(step), over.min(diameter)),
         Cut::Flats { floor_z, .. } => ((top-floor_z).max(0.).min(step), over.min(diameter)),
         Cut::WallFinish(w) => ((top-w.floor_z).max(0.).min(step), allowance.min(diameter)),
-        Cut::Roughing(_) | Cut::Holes(_) | Cut::Counterbore(_) | Cut::Thread(_) | Cut::SpotDrill(_) => (0., 0.),
+        Cut::Roughing(_) | Cut::Holes(_) | Cut::Counterbore(_) | Cut::Thread(_) | Cut::Ream(_) | Cut::SpotDrill(_) => (0., 0.),
         Cut::Slot(s) => ((s.top_z.min(top)-s.floor_z).max(0.).min(step), s.width.min(diameter)),
         Cut::Notch(n) => ((n.top_z.min(top)-n.floor_z).max(0.).min(step), n.width.min(diameter)),
         Cut::VChannel(c) => (c.depth.min(step), c.width.min(diameter)),

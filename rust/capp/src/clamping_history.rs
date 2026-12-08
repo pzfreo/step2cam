@@ -71,6 +71,7 @@ fn envelope(setup: &Setup, op: &Operation, library: &Library) -> Option<Bounds> 
         Cut::Holes(c) => return drilled(c.bottom_z, tip()?, &c.centers, c.diameter),
         Cut::Counterbore(c) => return drilled(c.floor_z, tip()?, &c.centers, c.diameter),
         Cut::Thread(c) => return drilled(c.bottom_z, tip()?, &c.centers, c.major),
+        Cut::Ream(c) => return drilled(c.bottom_z, 0., &c.centers, c.diameter),
         Cut::Slot(c) => return xy_points([c.a, c.b], c.width / 2., through(c.floor_z, &c.bottom), b[1][2]),
         Cut::Notch(c) => return xy_points(c.outer.iter().map(|p| [p[0], p[1]]), 0., through(c.floor_z, &c.bottom), b[1][2]),
         Cut::VChannel(c) => return xy_points([c.a, c.b], c.width / 2., c.root_z, b[1][2]),

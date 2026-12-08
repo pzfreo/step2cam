@@ -1,5 +1,5 @@
 //! What the drawing asks for that the plan does not do: one warning per requirement in Specify's
-//! answers that no rule acts on. The material, threads and clearance holes are acted on; datums
+//! answers that no rule acts on. The material, threads, clearance holes and fits on reamed holes are acted on; datums
 //! and how holes are located are choices, not requirements. Answers to questions specify-pmi did
 //! not ask, given the other answers, write nothing on the drawing and are not warned of.
 
@@ -29,7 +29,7 @@ fn named(features: &[Value], id: &str) -> (String, Vec<String>) {
 }
 
 /// Warns, under `requirement.not_acted_on`, of each requirement the plan does not act on.
-pub(super) fn not_acted_on(analysis: &Value, trace: &mut Trace) {
+pub(super) fn not_acted_on(analysis: &Value, reamed: &HashSet<String>, trace: &mut Trace) {
     const RULE: &str = "requirement.not_acted_on";
     let answers = &super::answers::answers(analysis);
     let Some(all) = answers.as_object() else { return };
@@ -86,6 +86,8 @@ pub(super) fn not_acted_on(analysis: &Value, trace: &mut Trace) {
         let says = match kind {
             // Acted on: threaded, or cut to the drawn clearance size.
             "tapped" | "clearance" if on_hole => continue,
+            // Reamed: settle warns instead when no reamer of the fit is in the library.
+            "fit" if on_hole && ids.iter().all(|id| reamed.contains(id)) => continue,
             "fit" if on_hole => format!("fit {spec} on {on}: not held: cut to the drawn size with no finishing pass, ream or bore"),
             "fit" => format!("fit {spec} on {on}: not held: no finishing pass is planned"),
             _ => format!("{kind} {spec} on {on}: not planned"),
