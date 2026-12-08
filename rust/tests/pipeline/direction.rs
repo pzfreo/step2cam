@@ -73,7 +73,9 @@ fn only_a_direction_other_than_the_top_is_stated() {
 /// and width swapped in setup coordinates, so the sizes are compared sorted.)
 #[test]
 fn flip_and_face_plans_the_same_from_any_main_direction() {
-    let names = ["plate-flat", "plate-on-edge", "plate-on-end", "plate-upside-down", "plate-turned"];
+    // The setups each plate is cut from, and the model axis its main direction runs along.
+    let expected = [("plate-flat", "top", "bottom", 2), ("plate-on-edge", "front", "back", 1), ("plate-on-end", "left", "right", 0), ("plate-upside-down", "top", "bottom", 2), ("plate-turned", "top", "bottom", 2)];
+    let names = expected.map(|e| e.0);
     let reference = run(names[0], true);
     let boxes = |out: &Value| -> Vec<Vec<f64>> {
         out["plan"]["setups"].as_array().unwrap().iter().map(|s| {
@@ -86,6 +88,15 @@ fn flip_and_face_plans_the_same_from_any_main_direction() {
         let out = run(name, true);
         let ids: Vec<_> = out["plan"]["setups"].as_array().unwrap().iter().map(|s| s["id"].as_str().unwrap().to_string()).collect();
         assert_eq!(ids.len(), 2, "{name}: {ids:?}");
+        let (_, main, opposite, normal) = expected.iter().find(|e| e.0 == name).unwrap();
+        assert_eq!(ids, [*main, *opposite], "{name}");
+        let seat = &out["plan"]["setups"][1]["flip_seating"];
+        assert_eq!(seat["direction"], *main, "{name}");
+        for contact in seat["contacts"].as_array().unwrap() {
+            // The faces gripped are named in the model's axes, never the main direction's own.
+            let face = contact["face_model"].as_str().unwrap();
+            assert!(!face.starts_with(&format!("part.{}.", ["x", "y", "z"][*normal])), "{name}: {face}");
+        }
         assert_eq!(out["plan"]["workholding"]["chosen"], "vise_flip_face", "{name}: {}", out["plan"]["workholding"]);
         assert_eq!(shape(&out), shape(&reference), "{name}");
         assert_eq!(boxes(&out), boxes(&reference), "{name}");
@@ -94,5 +105,24 @@ fn flip_and_face_plans_the_same_from_any_main_direction() {
         assert_eq!(bottom["flip_seating"]["residual_margin_mm"], reference["plan"]["setups"][1]["flip_seating"]["residual_margin_mm"], "{name}");
         assert_eq!(bottom["flip_seating"]["grip_height_mm"], reference["plan"]["setups"][1]["flip_seating"]["grip_height_mm"], "{name}");
         assert!(out["programs"].as_array().unwrap().len() >= 2, "{name}");
+    }
+}
+
+/// A deeper seat can be retried from a main direction other than the top: the retry keeps the
+/// direction and moves the grip shallower.
+#[test]
+fn reseating_keeps_the_main_direction() {
+    for name in ["plate-on-edge", "plate-on-end"] {
+        let (analysis, mesh) = part(name);
+        let mut library = tools(true);
+        library["overrides"]["workholding_option"] = serde_json::json!("vise_flip_face");
+        let mut plan = capp::flip::build(&analysis, &mesh, &library).unwrap();
+        let first = plan.setups.iter().find(|s| s.flip_seating.is_some()).unwrap().flip_seating.clone().unwrap();
+        assert_ne!(first["direction"], "top", "{name}");
+        if capp::flip::retry_seating(&mut plan, &mesh, &library, &[first.clone()]).unwrap() {
+            let next = plan.setups.iter().find(|s| s.flip_seating.is_some()).unwrap().flip_seating.clone().unwrap();
+            assert_eq!(next["direction"], first["direction"], "{name}");
+            assert!(next["grip_height_mm"].as_f64() < first["grip_height_mm"].as_f64(), "{name}: {next}");
+        }
     }
 }

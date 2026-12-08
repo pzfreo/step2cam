@@ -116,7 +116,7 @@ pub fn clamp(setup: &mut Setup, vise: Option<&Value>, proposal: Option<&Value>, 
         let a = seat["along_min_model"].as_f64()?;
         let b = seat["along_max_model"].as_f64()?;
         let origin = crate::flip::origin_in_frame(setup, seat)?[along];
-        if crate::flip::seat_frame(seat).flip[along] < 0. { (r(origin-b),r(origin-a)) } else { (r(a-origin),r(b-origin)) }
+        if crate::flip::seat_frame(seat)?.flip[along] < 0. { (r(origin-b),r(origin-a)) } else { (r(a-origin),r(b-origin)) }
     } else { (lo[along],hi[along]) };
     let mut jaws = vec![];
     for (n, side) in [lo[axis] - height, hi[axis]].iter().enumerate() {
@@ -187,7 +187,7 @@ pub fn clamp(setup: &mut Setup, vise: Option<&Value>, proposal: Option<&Value>, 
     let seat_origin = seating.as_ref().and_then(|seat| crate::flip::origin_in_frame(setup, seat));
     let clamping = setup.clamping.insert(json!({"faces": faces, "fixed_jaw": fixed, "grip_height_mm": grip, "jaw_top_z": top, "clearance_mm": clearance, "jaws": jaws, "parallels": parallels, "parallels_size": {"kind": size_kind, "height_mm":parallel, "required_height_mm":r(height-grip), "source":if standard { crate::rules::standard_sizes()["parallels"]["source"].clone() } else { json!({"ref":"shop library or supplied setup override"}) }}, "because": [decision]}));
     if let Some(seat)=&seating {
-        let turned=crate::flip::seat_frame(seat);
+        let turned=crate::flip::seat_frame(seat)?;
         let seat_origin=seat_origin?;
         let z=seat["contact_patches_model"].as_array().into_iter().flatten().flat_map(|side|side.as_array().into_iter().flatten()).flat_map(|patch|patch.as_array().into_iter().flatten()).filter_map(|p|serde_json::from_value::<[f64; 3]>(p.clone()).ok()).map(|p|crate::flip::to_frame(&turned.rows,p)[2]).fold(f64::NEG_INFINITY,f64::max);
         clamping["contact_min_z"] = json!(r(seat_origin[2] - z));

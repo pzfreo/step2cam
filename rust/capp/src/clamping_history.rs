@@ -230,7 +230,7 @@ pub fn check(plan: &mut Plan, library: &Library, trace: &mut Trace) {
         let mut hits = vec![];
         let mut unchecked = vec![];
         let flip=setup.flip_seating.as_ref().is_some_and(Value::is_object);
-        let main=setup.flip_seating.as_ref().and_then(|s| s["direction"].as_str()).unwrap_or("top").to_string();
+        let main=setup.flip_seating.as_ref().map_or("top", crate::flip::seat_direction).to_string();
         let top=setups[..index].iter().find(|s|s.id==main);
         let prepared=flip && top.is_some_and(|s|prepared_contacts(setup,s));
         let seated=flip && top.is_some_and(|s|established_seat(setup,s));

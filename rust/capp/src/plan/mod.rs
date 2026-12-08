@@ -638,6 +638,26 @@ pub fn build(analysis: &Value, mesh: Option<&Value>, options: &Options) -> Resul
 mod direction_tests {
     use super::*;
 
+    /// Flip-and-face turns a part over about one horizontal axis of its main frame: the opposite
+    /// direction's rows are the main rows with two axes negated, and Z is always one of them.
+    #[test]
+    fn every_direction_flips_about_one_horizontal_axis_to_its_opposite() {
+        for (name, _, rows) in SETUPS {
+            let frame = direction_frame(name).unwrap();
+            let (_, _, back) = SETUPS.iter().find(|s| s.0 == frame.opposite).unwrap();
+            for i in 0..3 {
+                assert_eq!(frame.rows[i], rows[i]);
+                for j in 0..3 {
+                    assert_eq!(frame.flip[i] * rows[i][j], back[i][j], "{name} row {i}");
+                }
+            }
+            assert_eq!(frame.flip[2], -1., "{name}");
+            assert_eq!(frame.flip.iter().filter(|f| **f < 0.).count(), 2, "{name}");
+            assert_eq!(direction_frame(frame.opposite).unwrap().opposite, name);
+        }
+        assert!(direction_frame("sideways").is_none());
+    }
+
     fn hole(axis: [f64; 3], through: bool, counterbored: bool) -> Value {
         let mut record = json!({"axis": axis, "location": [0., 0., 0.], "diameter": 6., "depth": 10., "bottom": if through { "through" } else { "blind" }});
         if counterbored {

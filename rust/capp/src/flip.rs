@@ -30,8 +30,14 @@ type Tri = [Point; 3];
 /// The frame a flip seat is stated in: the part turned so its main direction is the top.
 /// A seat's Z, jaw axis and along-range are in this frame, which is the model itself when
 /// the main direction is the top. Its contact patches are in model coordinates.
-pub(crate) fn seat_frame(seat: &Value) -> crate::plan::DirectionFrame {
-    crate::plan::direction_frame(seat["direction"].as_str().unwrap_or("top")).expect("a seat names a known direction")
+/// The direction a seat is stated in; a seat that names none is the top's.
+pub(crate) fn seat_direction(seat: &Value) -> &str {
+    seat["direction"].as_str().unwrap_or("top")
+}
+
+/// None for a direction this version does not know, as for a plan from elsewhere.
+pub(crate) fn seat_frame(seat: &Value) -> Option<crate::plan::DirectionFrame> {
+    crate::plan::direction_frame(seat_direction(seat))
 }
 
 pub(crate) fn to_frame(rows: &[[f64; 3]; 3], p: Point) -> Point {
@@ -44,11 +50,14 @@ pub(crate) fn from_frame(rows: &[[f64; 3]; 3], p: Point) -> Point {
 
 /// A setup's origin in the seat's frame.
 pub(crate) fn origin_in_frame(setup: &Setup, seat: &Value) -> Option<Point> {
-    Some(to_frame(&seat_frame(seat).rows, setup.origin_model?))
+    Some(to_frame(&seat_frame(seat)?.rows, setup.origin_model?))
 }
 
 /// The mesh turned into a direction's frame, with its bounds recomputed.
-fn mesh_in_frame(mesh: &Value, rows: &[[f64; 3]; 3]) -> Result<Value, String> {
+fn mesh_in_frame<'a>(mesh: &'a Value, rows: &[[f64; 3]; 3]) -> Result<std::borrow::Cow<'a, Value>, String> {
+    if (0..3).all(|i| (0..3).all(|j| rows[i][j] == f64::from(u8::from(i == j)))) {
+        return Ok(std::borrow::Cow::Borrowed(mesh));
+    }
     let mut out = mesh.clone();
     let positions = mesh["positions"].as_array().ok_or("flip seating needs a complete mesh")?;
     let mut turned = Vec::with_capacity(positions.len());
@@ -63,7 +72,7 @@ fn mesh_in_frame(mesh: &Value, rows: &[[f64; 3]; 3]) -> Result<Value, String> {
     }
     out["positions"] = Value::Array(turned);
     out["bbox"] = json!([lo, hi]);
-    Ok(out)
+    Ok(std::borrow::Cow::Owned(out))
 }
 
 /// A seat found in the main frame, as stored: it names its direction, and its contact patches
@@ -72,6 +81,14 @@ fn stated(mut seat: Value, direction: &str) -> Value {
     let frame = crate::plan::direction_frame(direction).expect("a known direction");
     seat["direction"] = json!(direction);
     if direction != "top" {
+        // The seat's faces were named in the turned frame; name them in the model's.
+        let axis = seat["axis"].as_u64().unwrap_or(0) as usize;
+        let model_axis = (0..3).find(|&j| frame.rows[axis][j] != 0.).unwrap_or(axis);
+        let reversed = frame.rows[axis][model_axis] < 0.;
+        for (side, contact) in seat["contacts"].as_array_mut().into_iter().flatten().enumerate() {
+            let model_side = usize::from((side == 1) != reversed);
+            contact["face_model"] = json!(format!("part.{}.{}", ["x", "y", "z"][model_axis], ["min", "max"][model_side]));
+        }
         for point in seat["contact_patches_model"].as_array_mut().into_iter().flatten().flat_map(|side| side.as_array_mut().into_iter().flatten()).flat_map(|patch| patch.as_array_mut().into_iter().flatten()) {
             let p: Point = serde_json::from_value(point.clone()).expect("a patch point");
             *point = json!(from_frame(&frame.rows, p));
@@ -380,8 +397,9 @@ pub fn retry_seating(plan: &mut Plan, mesh: &Value, resources: &Value, rejected:
     let Some(vise) = crate::machines::dimensioned_vise(resources) else { return Ok(false); };
     let Some(bottom) = plan.setups.iter_mut().find(|s| s.flip_seating.is_some()) else { return Ok(false); };
     let old = bottom.flip_seating.as_ref().unwrap();
-    let direction = old["direction"].as_str().unwrap_or("top").to_string();
-    let mesh = mesh_in_frame(mesh, &seat_frame(old).rows)?;
+    let direction = seat_direction(old).to_string();
+    let Some(frame) = seat_frame(old) else { return Ok(false); };
+    let mesh = mesh_in_frame(mesh, &frame.rows)?;
     let lo: Point = serde_json::from_value(mesh["bbox"][0].clone()).map_err(|e| e.to_string())?;
     let hi: Point = serde_json::from_value(mesh["bbox"][1].clone()).map_err(|e| e.to_string())?;
     let next = seating_from(&mesh, lo, hi, vise, false, rejected).or_else(|reason| {
@@ -496,7 +514,7 @@ pub fn build(analysis: &Value, mesh: &Value, resources: &Value) -> Result<Plan, 
         trace.decide(DIRECTION_RULE, "part", "chosen", &says, detail);
         trace.store_plan(&mut original);
     }
-    let availability: Result<(f64, Value, Point, Point, Value), String> = (|| {
+    let availability: Result<(f64, Value, Point, Point, std::borrow::Cow<Value>), String> = (|| {
         let vise = crate::machines::dimensioned_vise(resources)
             .ok_or("a mill with a dimensioned vise is required (jaw width, height and opening)")?;
         if resources["overrides"]["clamping"]
