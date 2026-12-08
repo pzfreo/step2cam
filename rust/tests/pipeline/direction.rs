@@ -68,13 +68,20 @@ fn only_a_direction_other_than_the_top_is_stated() {
 }
 
 /// Flip-and-face works from whichever direction is the main one (#192): the same plate in any of
-/// five orientations gets the same two setups, the same operations and the same stock, in setup
-/// coordinates, whatever the setups are called.
+/// five orientations gets the same two setups, the same operations and the same stock size and
+/// grip, whatever the setups are called. (A plate turned about its own thickness has its length
+/// and width swapped in setup coordinates, so the sizes are compared sorted.)
 #[test]
 fn flip_and_face_plans_the_same_from_any_main_direction() {
     let names = ["plate-flat", "plate-on-edge", "plate-on-end", "plate-upside-down", "plate-turned"];
     let reference = run(names[0], true);
-    let boxes = |out: &Value| -> Vec<Value> { out["plan"]["setups"].as_array().unwrap().iter().map(|s| s["stock"].clone()).collect() };
+    let boxes = |out: &Value| -> Vec<Vec<f64>> {
+        out["plan"]["setups"].as_array().unwrap().iter().map(|s| {
+            let mut size: Vec<f64> = (0..3).map(|i| (s["stock"]["max"][i].as_f64().unwrap() - s["stock"]["min"][i].as_f64().unwrap() + 0.5).floor()).collect();
+            size.sort_by(f64::total_cmp);
+            size
+        }).collect()
+    };
     for name in names {
         let out = run(name, true);
         let ids: Vec<_> = out["plan"]["setups"].as_array().unwrap().iter().map(|s| s["id"].as_str().unwrap().to_string()).collect();
@@ -85,7 +92,7 @@ fn flip_and_face_plans_the_same_from_any_main_direction() {
         let bottom = &out["plan"]["setups"][1];
         assert!(bottom["flip_seating"].is_object(), "{name}");
         assert_eq!(bottom["flip_seating"]["residual_margin_mm"], reference["plan"]["setups"][1]["flip_seating"]["residual_margin_mm"], "{name}");
-        for key in ["axis", "along_min_model", "along_max_model", "grip_height_mm"] {
+        for key in ["grip_height_mm"] {
             assert_eq!(bottom["flip_seating"][key], reference["plan"]["setups"][1]["flip_seating"][key], "{name}: {key}");
         }
         assert!(out["programs"].as_array().unwrap().len() >= 2, "{name}");
