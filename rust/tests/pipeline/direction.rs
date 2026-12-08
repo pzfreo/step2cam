@@ -119,10 +119,10 @@ fn reseating_keeps_the_main_direction() {
         let mut plan = capp::flip::build(&analysis, &mesh, &library).unwrap();
         let first = plan.setups.iter().find(|s| s.flip_seating.is_some()).unwrap().flip_seating.clone().unwrap();
         assert_ne!(first["direction"], "top", "{name}");
-        if capp::flip::retry_seating(&mut plan, &mesh, &library, &[first.clone()]).unwrap() {
+        if capp::flip::retry_seating(&mut plan, &mesh, &library, std::slice::from_ref(&first)).unwrap() {
             let next = plan.setups.iter().find(|s| s.flip_seating.is_some()).unwrap().flip_seating.clone().unwrap();
             assert_eq!(next["direction"], first["direction"], "{name}");
-            assert!(next["grip_height_mm"] != first["grip_height_mm"] || next["seat_z_model"] != first["seat_z_model"], "{name}: the retry chose the rejected seat again");
+            assert!(["axis", "seat_z_model", "grip_height_mm"].iter().any(|k| next[*k] != first[*k]), "{name}: the retry chose the rejected seat again");
         }
     }
 }
