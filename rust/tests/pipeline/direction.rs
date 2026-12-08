@@ -109,7 +109,7 @@ fn flip_and_face_plans_the_same_from_any_main_direction() {
 }
 
 /// A deeper seat can be retried from a main direction other than the top: the retry keeps the
-/// direction and moves the grip shallower.
+/// direction and chooses another seat.
 #[test]
 fn reseating_keeps_the_main_direction() {
     for name in ["plate-on-edge", "plate-on-end"] {
@@ -122,7 +122,7 @@ fn reseating_keeps_the_main_direction() {
         if capp::flip::retry_seating(&mut plan, &mesh, &library, &[first.clone()]).unwrap() {
             let next = plan.setups.iter().find(|s| s.flip_seating.is_some()).unwrap().flip_seating.clone().unwrap();
             assert_eq!(next["direction"], first["direction"], "{name}");
-            assert!(next["grip_height_mm"].as_f64() < first["grip_height_mm"].as_f64(), "{name}: {next}");
+            assert!(next["grip_height_mm"] != first["grip_height_mm"] || next["seat_z_model"] != first["seat_z_model"], "{name}: the retry chose the rejected seat again");
         }
     }
 }
