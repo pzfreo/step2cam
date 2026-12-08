@@ -67,13 +67,27 @@ fn only_a_direction_other_than_the_top_is_stated() {
     assert!(edge[0]["says"].as_str().unwrap().contains("the most holes can be cut from it"), "{}", edge[0]["says"]);
 }
 
-/// Flip-and-face is planned from the top only. On a part whose main direction is another it is
-/// unavailable, and says why; the ordinary plan stands.
+/// Flip-and-face works from whichever direction is the main one (#192): the same plate in any of
+/// five orientations gets the same two setups, the same operations and the same stock, in setup
+/// coordinates, whatever the setups are called.
 #[test]
-fn flip_and_face_is_unavailable_when_the_main_direction_is_not_the_top() {
-    let out = run("plate-on-edge", true);
-    let flip = out["plan"]["workholding"]["candidates"].as_array().unwrap().iter().find(|c| c["id"] == "vise_flip_face").unwrap_or_else(|| panic!("{}", out["plan"]["workholding"]));
-    assert_eq!(flip["available"], false, "{flip}");
-    assert!(flip["reason"].as_str().unwrap().contains("top direction only"), "{flip}");
-    assert!(out["plan"]["setups"].as_array().unwrap().iter().all(|s| s["id"] != "bottom"));
+fn flip_and_face_plans_the_same_from_any_main_direction() {
+    let names = ["plate-flat", "plate-on-edge", "plate-on-end", "plate-upside-down", "plate-turned"];
+    let reference = run(names[0], true);
+    let boxes = |out: &Value| -> Vec<Value> { out["plan"]["setups"].as_array().unwrap().iter().map(|s| s["stock"].clone()).collect() };
+    for name in names {
+        let out = run(name, true);
+        let ids: Vec<_> = out["plan"]["setups"].as_array().unwrap().iter().map(|s| s["id"].as_str().unwrap().to_string()).collect();
+        assert_eq!(ids.len(), 2, "{name}: {ids:?}");
+        assert_eq!(out["plan"]["workholding"]["chosen"], "vise_flip_face", "{name}: {}", out["plan"]["workholding"]);
+        assert_eq!(shape(&out), shape(&reference), "{name}");
+        assert_eq!(boxes(&out), boxes(&reference), "{name}");
+        let bottom = &out["plan"]["setups"][1];
+        assert!(bottom["flip_seating"].is_object(), "{name}");
+        assert_eq!(bottom["flip_seating"]["residual_margin_mm"], reference["plan"]["setups"][1]["flip_seating"]["residual_margin_mm"], "{name}");
+        for key in ["axis", "along_min_model", "along_max_model", "grip_height_mm"] {
+            assert_eq!(bottom["flip_seating"][key], reference["plan"]["setups"][1]["flip_seating"][key], "{name}: {key}");
+        }
+        assert!(out["programs"].as_array().unwrap().len() >= 2, "{name}");
+    }
 }
