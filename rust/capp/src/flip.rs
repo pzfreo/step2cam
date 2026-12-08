@@ -27,6 +27,59 @@ pub(crate) fn ordinary_options(analysis: &Value, mesh: &Value, resources: &Value
 type Point = [f64; 3];
 type Tri = [Point; 3];
 
+/// The frame a flip seat is stated in: the part turned so its main direction is the top.
+/// A seat's Z, jaw axis and along-range are in this frame, which is the model itself when
+/// the main direction is the top. Its contact patches are in model coordinates.
+pub(crate) fn seat_frame(seat: &Value) -> crate::plan::DirectionFrame {
+    crate::plan::direction_frame(seat["direction"].as_str().unwrap_or("top")).expect("a seat names a known direction")
+}
+
+pub(crate) fn to_frame(rows: &[[f64; 3]; 3], p: Point) -> Point {
+    std::array::from_fn(|i| (0..3).map(|j| rows[i][j] * p[j]).sum())
+}
+
+pub(crate) fn from_frame(rows: &[[f64; 3]; 3], p: Point) -> Point {
+    std::array::from_fn(|i| (0..3).map(|j| rows[j][i] * p[j]).sum())
+}
+
+/// A setup's origin in the seat's frame.
+pub(crate) fn origin_in_frame(setup: &Setup, seat: &Value) -> Option<Point> {
+    Some(to_frame(&seat_frame(seat).rows, setup.origin_model?))
+}
+
+/// The mesh turned into a direction's frame, with its bounds recomputed.
+fn mesh_in_frame(mesh: &Value, rows: &[[f64; 3]; 3]) -> Result<Value, String> {
+    let mut out = mesh.clone();
+    let positions = mesh["positions"].as_array().ok_or("flip seating needs a complete mesh")?;
+    let mut turned = Vec::with_capacity(positions.len());
+    let (mut lo, mut hi) = ([f64::INFINITY; 3], [f64::NEG_INFINITY; 3]);
+    for p in positions.as_chunks::<3>().0 {
+        let q = to_frame(rows, [p[0].as_f64().ok_or("bad mesh position")?, p[1].as_f64().ok_or("bad mesh position")?, p[2].as_f64().ok_or("bad mesh position")?]);
+        for i in 0..3 {
+            lo[i] = lo[i].min(q[i]);
+            hi[i] = hi[i].max(q[i]);
+            turned.push(json!(q[i]));
+        }
+    }
+    out["positions"] = Value::Array(turned);
+    out["bbox"] = json!([lo, hi]);
+    Ok(out)
+}
+
+/// A seat found in the main frame, as stored: it names its direction, and its contact patches
+/// are put into model coordinates.
+fn stated(mut seat: Value, direction: &str) -> Value {
+    let frame = crate::plan::direction_frame(direction).expect("a known direction");
+    seat["direction"] = json!(direction);
+    if direction != "top" {
+        for point in seat["contact_patches_model"].as_array_mut().into_iter().flatten().flat_map(|side| side.as_array_mut().into_iter().flatten()).flat_map(|patch| patch.as_array_mut().into_iter().flatten()) {
+            let p: Point = serde_json::from_value(point.clone()).expect("a patch point");
+            *point = json!(from_frame(&frame.rows, p));
+        }
+    }
+    seat
+}
+
 /// Solve B >= grip(H + T + B) + clearance + facing allowance, without
 /// rounding the fixed point down. Parallels prescribe a fixed grip instead.
 fn bottom_stock(height: f64, top: f64, parallel: Option<f64>, jaw: f64) -> Result<f64, String> {
@@ -325,20 +378,24 @@ fn seating_from(mesh: &Value, lo: Point, hi: Point, vise: &Value, fallback: bool
 /// caller must reconsider engine exclusions for the receiving setup's changed fixtures.
 pub fn retry_seating(plan: &mut Plan, mesh: &Value, resources: &Value, rejected: &[Value]) -> Result<bool, String> {
     let Some(vise) = crate::machines::dimensioned_vise(resources) else { return Ok(false); };
-    let lo: Point = serde_json::from_value(mesh["bbox"][0].clone()).map_err(|e| e.to_string())?;
-    let hi: Point = serde_json::from_value(mesh["bbox"][1].clone()).map_err(|e| e.to_string())?;
-    let next = seating_from(mesh, lo, hi, vise, false, rejected).or_else(|reason| {
-        if vise["parallels_height_mm"].is_null() && vise.get("parallels_heights_mm").is_none() {
-            seating_from(mesh, lo, hi, vise, true, rejected)
-        } else { Err(reason) }
-    });
-    let Ok(mut seat) = next else { return Ok(false); };
     let Some(bottom) = plan.setups.iter_mut().find(|s| s.flip_seating.is_some()) else { return Ok(false); };
     let old = bottom.flip_seating.as_ref().unwrap();
+    let direction = old["direction"].as_str().unwrap_or("top").to_string();
+    let mesh = mesh_in_frame(mesh, &seat_frame(old).rows)?;
+    let lo: Point = serde_json::from_value(mesh["bbox"][0].clone()).map_err(|e| e.to_string())?;
+    let hi: Point = serde_json::from_value(mesh["bbox"][1].clone()).map_err(|e| e.to_string())?;
+    let next = seating_from(&mesh, lo, hi, vise, false, rejected).or_else(|reason| {
+        if vise["parallels_height_mm"].is_null() && vise.get("parallels_heights_mm").is_none() {
+            seating_from(&mesh, lo, hi, vise, true, rejected)
+        } else { Err(reason) }
+    });
+    let Ok(seat) = next else { return Ok(false); };
+    let mut seat = stated(seat, &direction);
     for key in ["modeled_cuts", "residual_margin_mm"] { seat[key] = old[key].clone(); }
     bottom.flip_seating = Some(seat.clone());
+    let id = bottom.id.clone();
     let mut trace = Trace::take_plan(plan);
-    trace.decide(RULE, "bottom", "chosen", "deeper seat failed retained-operation preparation; retry the next passing shallower seat, preserving operations; reconsider receiving-setup engine refusals", json!({"chosen":{"seating_attempt":rejected.len()+1,"seating":seat}}));
+    trace.decide(RULE, &id, "chosen", "deeper seat failed retained-operation preparation; retry the next passing shallower seat, preserving operations; reconsider receiving-setup engine refusals", json!({"chosen":{"seating_attempt":rejected.len()+1,"seating":seat}}));
     trace.store_plan(plan);
     Ok(true)
 }
@@ -427,17 +484,19 @@ pub fn plan(analysis: &Value, mesh: &Value, resources: &Value) -> Result<Value, 
 pub fn build(analysis: &Value, mesh: &Value, resources: &Value) -> Result<Plan, String> {
     let requested = crate::resources::workholding_option(resources)?;
     let selected = requested == Some("vise_flip_face");
-    // The main direction is chosen from the part whichever option is asked for; flip-and-face
-    // is planned from the top only, so it is unavailable (below) when the part's main direction
-    // is another.
+    // The main direction is chosen from the part whichever option is asked for. Flip-and-face
+    // is planned in that direction's frame: the part turned so it is the top, then flipped to
+    // face the other way.
     let (defaults, direction) = ordinary_options(analysis, mesh, resources)?;
+    let main = defaults.rough_from.clone();
+    let frame = crate::plan::direction_frame(&main).ok_or_else(|| format!("unknown main direction {main}"))?;
     let mut original = crate::plan::build(analysis, Some(mesh), &defaults)?;
     if let Some((says, detail)) = direction {
         let mut trace = Trace::take_plan(&mut original);
         trace.decide(DIRECTION_RULE, "part", "chosen", &says, detail);
         trace.store_plan(&mut original);
     }
-    let availability: Result<(f64, Value, Point, Point), String> = (|| {
+    let availability: Result<(f64, Value, Point, Point, Value), String> = (|| {
         let vise = crate::machines::dimensioned_vise(resources)
             .ok_or("a mill with a dimensioned vise is required (jaw width, height and opening)")?;
         if resources["overrides"]["clamping"]
@@ -447,9 +506,6 @@ pub fn build(analysis: &Value, mesh: &Value, resources: &Value) -> Result<Plan, 
             return Err(
                 "explicit clamping proposals retain their original stock and setup contract".into(),
             );
-        }
-        if defaults.rough_from != "top" {
-            return Err(format!("flip-and-face is planned from the top direction only, and this part's main direction is {}", defaults.rough_from));
         }
         let eligible = original
             .setups
@@ -467,12 +523,13 @@ pub fn build(analysis: &Value, mesh: &Value, resources: &Value) -> Result<Plan, 
                 "the part has no planned web or through features requiring flip-and-face".into(),
             );
         }
-        let lo: Point = serde_json::from_value(mesh["bbox"][0].clone())
+        let turned = mesh_in_frame(mesh, &frame.rows).map_err(|e| format!("flip needs mesh bounds: {e}"))?;
+        let lo: Point = serde_json::from_value(turned["bbox"][0].clone())
             .map_err(|e| format!("flip needs mesh bounds: {e}"))?;
-        let hi: Point = serde_json::from_value(mesh["bbox"][1].clone())
+        let hi: Point = serde_json::from_value(turned["bbox"][1].clone())
             .map_err(|e| format!("flip needs mesh bounds: {e}"))?;
         if !original.setups.iter().any(|s| {
-            s.id == "top" && s.operations.iter().any(|o| matches!(o.cut, Cut::Roughing(_)))
+            s.id == main && s.operations.iter().any(|o| matches!(o.cut, Cut::Roughing(_)))
         })
         {
             return Err("no valid top roughing surface to prepare the finished grip".into());
@@ -509,7 +566,7 @@ pub fn build(analysis: &Value, mesh: &Value, resources: &Value) -> Result<Plan, 
             None if vise["parallels_height_mm"].is_number() => return Err(bottom_stock(hi[2]-lo[2], defaults.top_stock, vise["parallels_height_mm"].as_f64(), jaw).err().unwrap_or_else(|| "parallels prescribe less than the minimum Op 1 grip".into())),
             None => return Err("no available parallels height satisfies Op 1 grip limits with standard stock".into()),
         };
-        let seat = seating(mesh, lo, hi, vise)?;
+        let seat = stated(seating(&turned, lo, hi, vise)?, &main);
         let axis = seat["axis"].as_u64().unwrap() as usize;
         if hi[axis] - lo[axis] > vise["max_jaw_opening_mm"].as_f64().unwrap() {
             return Err("finished side pair exceeds vise opening".into());
@@ -531,7 +588,7 @@ pub fn build(analysis: &Value, mesh: &Value, resources: &Value) -> Result<Plan, 
         {
             return Err("Op 1 tool cannot reach the whole outline; camlib#121 / #45 box stock cannot carry the uncut margin for Op 2 finishing, so the flip option is withheld".into());
         }
-        Ok((b, seat, lo, hi))
+        Ok((b, seat, lo, hi, turned))
     })();
     if !selected || availability.is_err() {
         let available = availability.is_ok();
@@ -546,19 +603,20 @@ pub fn build(analysis: &Value, mesh: &Value, resources: &Value) -> Result<Plan, 
         trace.store_plan(&mut p);
         return Ok(p);
     }
-    let (b, mut seat, lo, hi) = availability?;
+    let (b, mut seat, lo, hi, turned) = availability?;
     let options = Options {
         bottom_stock: b,
         skin: 0.,
         ..defaults
     };
     let mut p = crate::plan::build(analysis, Some(mesh), &options)?;
-    let b = -p.setups.iter().find(|s| s.id == "top").unwrap().stock.min[2] - (hi[2]-lo[2]) - options.top_stock;
+    let b = -p.setups.iter().find(|s| s.id == main).unwrap().stock.min[2] - (hi[2]-lo[2]) - options.top_stock;
     let mut trace = Trace::take_plan(&mut p);
     let chosen = trace.decide(RULE,"part","chosen", "selected vise flip-and-face candidate: sacrifice bottom stock for Op 1 grip, side-cut clearance and facing allowance; through exits break into that stock and are finished by Op 2 facing; no outline remains below Op 1 reach; flip: deepest allowed grip, the sides being finished; first setup: least grip, leaving the sides exposed for cutting",json!({"chosen":{"option":"vise_flip_face","selected":true,"available":true,"bottom_stock_mm":b,"seating_attempt":1,"seating":seat}}));
-    let warning = trace.warn(RULE,"bottom",format!("bottom setup requests the preceding finished stock; simulation records the carried-stock premise or an explicit freed-block assumption. Facing covers the residual margin. Edge supports seat at model Z{}, width {} mm, offsets {}; measured side contact {}. Holding strength is not simulated{}", seat["seat_z_model"],seat["support_width_mm"],seat["supports"],seat["contacts"],if seat["material_below_seat_mm"].as_f64().unwrap_or(0.)>0. {format!("; the conservative height-field stock can fill voids within the {} mm of shaped material below the seat in the flipped frame",seat["material_below_seat_mm"])}else{String::new()}), json!({}));
+    let warning = trace.warn(RULE,frame.opposite,format!("bottom setup requests the preceding finished stock; simulation records the carried-stock premise or an explicit freed-block assumption. Facing covers the residual margin. Edge supports seat at model Z{}, width {} mm, offsets {}; measured side contact {}. Holding strength is not simulated{}", seat["seat_z_model"],seat["support_width_mm"],seat["supports"],seat["contacts"],if seat["material_below_seat_mm"].as_f64().unwrap_or(0.)>0. {format!("; the conservative height-field stock can fill voids within the {} mm of shaped material below the seat in the flipped frame",seat["material_below_seat_mm"])}else{String::new()}), json!({}));
+    let opposite = frame.opposite;
     let setups = &mut p.setups;
-    let top = setups.iter_mut().find(|s| s.id == "top").unwrap();
+    let top = setups.iter_mut().find(|s| s.id == main).unwrap();
     top.flip_role = Some("sacrificial_grip".into());
     seat["modeled_cuts"] = json!(
         top.operations
@@ -578,12 +636,15 @@ pub fn build(analysis: &Value, mesh: &Value, resources: &Value) -> Result<Plan, 
         because_op(op, [chosen.clone()]);
     }
     // Preserve genuine bottom-entered features and their original part-zero frame.
-    let index = setups.iter().position(|s| s.id == "bottom");
+    // The opposite setup turns the part over about the main frame's X (Y for the sides), so
+    // its origin is that frame's low corner, on the far side of each flipped axis.
+    let corner: Point = std::array::from_fn(|i| if i < 2 && frame.flip[i] < 0. { hi[i] } else { lo[i] });
+    let index = setups.iter().position(|s| s.id == opposite);
     let mut bottom = index.map(|i| setups.remove(i)).unwrap_or_else(|| Setup {
-        id: "bottom".into(),
+        id: opposite.into(),
         zero: Some(json!("part")),
-        rotation: Some([[1, 0, 0], [0, -1, 0], [0, 0, -1]]),
-        origin_model: Some([lo[0], hi[1], lo[2]]),
+        rotation: Some(std::array::from_fn(|i| std::array::from_fn(|j| (frame.flip[i] * frame.rows[i][j]) as i8))),
+        origin_model: Some(from_frame(&frame.rows, corner)),
         stock: Box3 { min: [0., 0., r(lo[2] - hi[2])], max: [r(hi[0] - lo[0]), r(hi[1] - lo[1]), 0.] },
         operations: vec![],
         machine: None,
@@ -596,24 +657,18 @@ pub fn build(analysis: &Value, mesh: &Value, resources: &Value) -> Result<Plan, 
         before_setup: None,
         grip_surface_model: None,
     });
-    bottom.stock_size = Some(json!({"kind":"remaining", "from_setup":"top"}));
+    bottom.stock_size = Some(json!({"kind":"remaining", "from_setup":main}));
     bottom.stock.max[2] = r(b);
     // Both jobs carry the complete target surface for camlib's material check.
-    if let Some(rough) = setups[0].operations.iter().find(|o| matches!(o.cut, Cut::Roughing(_))) {
+    if let Some(rough) = setups.iter().find(|s| s.id == main).unwrap().operations.iter().find(|o| matches!(o.cut, Cut::Roughing(_))) {
         let mut surface = rough.clone();
-        let positions: Vec<_> = mesh["positions"]
+        let positions: Vec<_> = turned["positions"]
             .as_array()
             .unwrap()
             .as_chunks::<3>()
             .0
             .iter()
-            .flat_map(|p| {
-                [
-                    r(p[0].as_f64().unwrap() - lo[0]),
-                    r(hi[1] - p[1].as_f64().unwrap()),
-                    r(lo[2] - p[2].as_f64().unwrap()),
-                ]
-            })
+            .flat_map(|p| std::array::from_fn::<f64, 3, _>(|i| r(frame.flip[i] * (p[i].as_f64().unwrap() - corner[i]))))
             .collect();
         if let Cut::Roughing(c) = &mut surface.cut {
             c.positions = Some(positions);
@@ -624,15 +679,15 @@ pub fn build(analysis: &Value, mesh: &Value, resources: &Value) -> Result<Plan, 
     bottom.flip_seating = Some(seat);
     let faced = trace.decide(
         "process.facing",
-        "bottom:facing",
+        &format!("{opposite}:facing"),
         "planned",
         "face sacrificial bottom stock to the part bottom at thickness",
         Value::Null,
     );
-    let stock = trace.decide("setup.stock.part_box_with_margins", "bottom", "chosen", "bottom setup uses a temporary thickness-plane construction frame; final zero is established from finished references or fixture contacts; request the preceding finished stock, with part bounds plus sacrificial stock only as an explicit fallback", json!({"zero":"part","stock":bottom.stock}));
+    let stock = trace.decide("setup.stock.part_box_with_margins", opposite, "chosen", "bottom setup uses a temporary thickness-plane construction frame; final zero is established from finished references or fixture contacts; request the preceding finished stock, with part bounds plus sacrificial stock only as an explicit fallback", json!({"zero":"part","stock":bottom.stock}));
     let order = trace.decide(
         "sequence.fixed_order",
-        "bottom",
+        opposite,
         "chosen",
         "face to thickness before genuine bottom-entered features",
         Value::Null,

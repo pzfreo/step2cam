@@ -380,7 +380,7 @@ fn process_planned(analysis: &Value, mesh: &Value, library: &Value, mut planned:
             let grip_rule=capp::trace::cite("machine.grip_vs_cut");
             let reason=plan.warnings.iter().map(String::as_str)
                 .filter(|w| !plan.decisions.iter().flatten().any(|d| d["rule"]==grip_rule && d["outcome"]=="warning" && d["says"]==*w))
-                .filter(|w|w.starts_with("setup bottom") || w.starts_with("bottom-") || w.contains("wall_finish")).collect::<Vec<_>>().join("; ");
+                .filter(|w|w.starts_with(&format!("setup {}", bottom.id)) || w.starts_with(&format!("{}-", bottom.id)) || w.contains("wall_finish")).collect::<Vec<_>>().join("; ");
             #[cfg(target_arch = "wasm32")]
             progress::emit(json!({"stage":"replanning", "title":"Replanning without the flip"}));
             planned=capp::flip::build_fallback(analysis,mesh,library,&reason)?;

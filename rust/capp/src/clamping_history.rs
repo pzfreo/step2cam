@@ -144,8 +144,7 @@ fn prepared_contacts(setup: &Setup, earlier: &Setup) -> bool {
 /// Positive evidence for the actual support plane, independent of cutting
 /// envelopes: absence of cuts is never evidence of prepared seating or faces.
 fn established_seat(setup: &Setup, earlier: &Setup) -> bool {
-    let support=setup.flip_seating.as_ref().and_then(|s| s["seat_z_model"].as_f64())
-        .zip(earlier.origin_model.map(|o| o[2])).map(|(seat,origin)|seat-origin);
+    let support=setup.flip_seating.as_ref().and_then(|s| s["seat_z_model"].as_f64().zip(crate::flip::origin_in_frame(earlier, s)).map(|(seat,origin)|seat-origin[2]));
     let eps=crate::rules::workholding()["flip_frame_tolerance_mm"].as_f64().unwrap();
     earlier.operations.iter().any(|op|
         matches!(op.tool, Some(Some(_))) && support.is_some_and(|support| match &op.cut {
@@ -231,16 +230,17 @@ pub fn check(plan: &mut Plan, library: &Library, trace: &mut Trace) {
         let mut hits = vec![];
         let mut unchecked = vec![];
         let flip=setup.flip_seating.as_ref().is_some_and(Value::is_object);
-        let top=setups[..index].iter().find(|s|s.id=="top");
+        let main=setup.flip_seating.as_ref().and_then(|s| s["direction"].as_str()).unwrap_or("top").to_string();
+        let top=setups[..index].iter().find(|s|s.id==main);
         let prepared=flip && top.is_some_and(|s|prepared_contacts(setup,s));
         let seated=flip && top.is_some_and(|s|established_seat(setup,s));
         // Check these even when top has no retained cuts, or only cuts that
         // never touch the bands. A clean overlap audit cannot prepare a grip.
         if flip && !prepared {
-            unchecked.push(json!({"setup":"top","reason":"finished grip faces are not established by retained tooled wall finishing"}));
+            unchecked.push(json!({"setup":main,"reason":"finished grip faces are not established by retained tooled wall finishing"}));
         }
         if flip && !seated {
-            unchecked.push(json!({"setup":"top","reason":"finished edge seating is not established by retained facing/flats"}));
+            unchecked.push(json!({"setup":main,"reason":"finished edge seating is not established by retained facing/flats"}));
         }
         for earlier in &setups[..index] {
             let cuts: Vec<_> = earlier.operations.iter().enumerate().filter(|(_, o)| matches!(o.tool, Some(Some(_)))).collect();
@@ -256,7 +256,7 @@ pub fn check(plan: &mut Plan, library: &Library, trace: &mut Trace) {
             // The mesh-proven contact itself survives conservative envelopes
             // that include the finished part. Seating/preparation remain separate checks.
 
-            let flip_top = flip && earlier.id == "top";
+            let flip_top = flip && earlier.id == main;
             let seat = setup.flip_seating.as_ref().unwrap_or(&Value::Null);
             for (n, op) in cuts {
                 if certain && (!flip || prepared) && preserves(op) {continue;}

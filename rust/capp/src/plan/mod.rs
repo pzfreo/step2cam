@@ -49,6 +49,23 @@ const SETUPS: [(&str, V3, Rows); 6] = [
     ("left", [1., 0., 0.], [[0., 0., 1.], [0., 1., 0.], [-1., 0., 0.]]),
     ("right", [-1., 0., 0.], [[0., 0., -1.], [0., 1., 0.], [1., 0., 0.]]),
 ];
+/// A main direction's frame for flip-and-face: the rows turning the model into that direction's
+/// setup frame, the opposite direction's id, and the signs the flip applies to the setup axes
+/// (two are -1: the flip turns the part over about the other axis, as the table's opposite does).
+pub(crate) struct DirectionFrame {
+    pub rows: [[f64; 3]; 3],
+    pub opposite: &'static str,
+    pub flip: [f64; 3],
+}
+
+pub(crate) fn direction_frame(name: &str) -> Option<DirectionFrame> {
+    let (_, dir, rows) = SETUPS.iter().find(|s| s.0 == name)?;
+    let (opposite, _, back) = SETUPS.iter().find(|s| (0..3).all(|i| (s.1[i] + dir[i]).abs() < 1e-9))?;
+    // flip = back · rowsᵀ, which is diagonal for each pair in the table.
+    let flip = std::array::from_fn(|i| (0..3).map(|j| back[i][j] * rows[i][j]).sum());
+    Some(DirectionFrame { rows: *rows, opposite, flip })
+}
+
 /// An axis counts as along a setup direction within this (cosine); oblique holes are skipped.
 const AXIS_TOLERANCE: f64 = 1e-6;
 /// Mesh points this close to a level count as on it (mm).

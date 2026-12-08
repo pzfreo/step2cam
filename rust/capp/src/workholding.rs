@@ -13,7 +13,7 @@ pub fn clamp(setup: &mut Setup, vise: Option<&Value>, proposal: Option<&Value>, 
     let mut hi = setup.stock.max;
     let seating = setup.flip_seating.clone();
     if let Some(seat) = &seating {
-        lo[2] = r(setup.origin_model?[2] - seat["seat_z_model"].as_f64()?);
+        lo[2] = r(crate::flip::origin_in_frame(setup, seat)?[2] - seat["seat_z_model"].as_f64()?);
         // Grip limits refer to real finished plate material, excluding the boss
         // below its edge seating and the sacrificial material above its bottom.
         hi[2] = 0.;
@@ -115,8 +115,8 @@ pub fn clamp(setup: &mut Setup, vise: Option<&Value>, proposal: Option<&Value>, 
     let (contact_min, contact_max) = if let Some(seat) = &seating {
         let a = seat["along_min_model"].as_f64()?;
         let b = seat["along_max_model"].as_f64()?;
-        let origin = setup.origin_model?[along];
-        if along == 1 { (r(origin-b),r(origin-a)) } else { (r(a-origin),r(b-origin)) }
+        let origin = crate::flip::origin_in_frame(setup, seat)?[along];
+        if crate::flip::seat_frame(seat).flip[along] < 0. { (r(origin-b),r(origin-a)) } else { (r(a-origin),r(b-origin)) }
     } else { (lo[along],hi[along]) };
     let mut jaws = vec![];
     for (n, side) in [lo[axis] - height, hi[axis]].iter().enumerate() {
@@ -184,12 +184,15 @@ pub fn clamp(setup: &mut Setup, vise: Option<&Value>, proposal: Option<&Value>, 
         else if setup.flip_role.as_deref() == Some("sacrificial_grip") { "sacrificial stock below the cap is removed by bottom facing" }
         else { "material below the cap needs a later setup" };
     let decision = trace.decide(RULE, &id, if given.is_some() { "given" } else { "chosen" }, &format!("grip {faces}: {choice}; {} mm grip, jaw top Z{}, {} mm side-cut clearance; {remainder}; {}", show(grip), show(top), show(clearance), support), json!({"chosen": {"faces": faces, "fixed_jaw": fixed, "grip_height_mm": grip, "parallels_height_mm": parallel}}));
+    let seat_origin = seating.as_ref().and_then(|seat| crate::flip::origin_in_frame(setup, seat));
     let clamping = setup.clamping.insert(json!({"faces": faces, "fixed_jaw": fixed, "grip_height_mm": grip, "jaw_top_z": top, "clearance_mm": clearance, "jaws": jaws, "parallels": parallels, "parallels_size": {"kind": size_kind, "height_mm":parallel, "required_height_mm":r(height-grip), "source":if standard { crate::rules::standard_sizes()["parallels"]["source"].clone() } else { json!({"ref":"shop library or supplied setup override"}) }}, "because": [decision]}));
     if let Some(seat)=&seating {
-        let z=seat["contact_patches_model"].as_array().into_iter().flatten().flat_map(|side|side.as_array().into_iter().flatten()).flat_map(|patch|patch.as_array().into_iter().flatten()).filter_map(|p|p[2].as_f64()).fold(f64::NEG_INFINITY,f64::max);
-        clamping["contact_min_z"] = json!(r(setup.origin_model?[2] - z));
+        let turned=crate::flip::seat_frame(seat);
+        let seat_origin=seat_origin?;
+        let z=seat["contact_patches_model"].as_array().into_iter().flatten().flat_map(|side|side.as_array().into_iter().flatten()).flat_map(|patch|patch.as_array().into_iter().flatten()).filter_map(|p|serde_json::from_value::<[f64; 3]>(p.clone()).ok()).map(|p|crate::flip::to_frame(&turned.rows,p)[2]).fold(f64::NEG_INFINITY,f64::max);
+        clamping["contact_min_z"] = json!(r(seat_origin[2] - z));
         let mut contacts=seat["contacts"].as_array()?.clone();
-        if axis==1 {contacts.reverse();}
+        if turned.flip[axis]<0. {contacts.reverse();}
         clamping["contacts"] = json!(contacts);
         clamping["contact_along_min"] = json!(contact_min);
         clamping["contact_along_max"] = json!(contact_max);
