@@ -360,6 +360,7 @@
       "material_below_seat_mm": {"type": "number"},
       "contact_patches_model": {"type": "array", "items": {"type": "array", "items": {"type": "array", "items": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}}}}},
       "modeled_cuts": {"type": "array", "items": {"type": "object"}},
+      "direction": {"enum": ["top", "bottom", "front", "back", "left", "right"], "description": "The main machining direction the flip is planned from. axis, along_min_model, along_max_model and seat_z_model are in that direction's frame: the model turned so this direction is the top (the model itself for the top). contact_patches_model stays in model coordinates. Absent means the top."},
       "axis": {"enum": [0, 1]},
       "along_min_model": {"type": "number"},
       "along_max_model": {"type": "number"},
