@@ -133,3 +133,82 @@ pub(super) fn not_acted_on(analysis: &Value, reamed: &HashSet<String>, trace: &m
         trace.warn(RULE, "part", format!("{kind} on face {}: not checked", faces.join(", ")), json!({"requirements": [key]}));
     }
 }
+
+/// A plane's outward normal as words, when it lies along an axis (`+Y`), else `inclined`.
+fn facing_word(normal: &[f64]) -> String {
+    for (i, axis) in ["X", "Y", "Z"].iter().enumerate() {
+        if normal.len() == 3 && (normal[i].abs() - 1.).abs() < 1e-6 {
+            return format!("{}{axis}", if normal[i] > 0. { "+" } else { "−" });
+        }
+    }
+    "inclined".into()
+}
+
+/// `0, 1 and 4`.
+fn listed(items: &[String]) -> String {
+    match items {
+        [] => String::new(),
+        [one] => one.clone(),
+        [rest @ .., last] => format!("{} and {last}", rest.join(", ")),
+    }
+}
+
+/// Surface finishes the file's PMI states on particular faces (notes of type `surface finish`
+/// that no question row takes as the part's own finish): one warning each, naming the holes and
+/// faces it is on. Its `face_finish` detail keeps those faces' geometry, so that once the tools
+/// are resolved the warning can also say what cuts them (`settle::describe_face_finishes`).
+pub(super) fn face_finishes(analysis: &Value, trace: &mut Trace) {
+    // Items a question row answers (the part's general finish among them) are warned of there.
+    let answered: HashSet<u64> = analysis["table"]["rows"].as_array().into_iter().flatten()
+        .flat_map(|r| r["requirements"].as_array().into_iter().flatten())
+        .filter_map(|r| r["number"].as_str()?.trim_start_matches('#').parse().ok()).collect();
+    let features: Vec<&Value> = analysis["features"].as_array().into_iter().flatten().collect();
+    let faces_of = |f: &Value| -> Vec<u64> { f["faces"].as_array().into_iter().flatten().filter_map(Value::as_u64).collect() };
+    for item in analysis["existing"].as_array().into_iter().flatten() {
+        if item["kind"] != "note" || item["type"] != "surface finish" || item["number"].as_u64().is_some_and(|n| answered.contains(&n)) {
+            continue;
+        }
+        let on = faces_of(item);
+        let Some(finish) = item["finish"].as_str().or(item["text"].as_str()).map(str::trim).filter(|f| !f.is_empty() && !on.is_empty()) else { continue };
+        // Holes all of whose faces carry the finish; the faces left are named one by one.
+        let holes: Vec<&&Value> = features.iter().filter(|f| f["family"] == "holes" && !faces_of(f).is_empty() && faces_of(f).iter().all(|x| on.contains(x))).collect();
+        let in_holes: HashSet<u64> = holes.iter().flat_map(|h| faces_of(h)).collect();
+        let mut parts = vec![];
+        if let Some(first) = holes.first() {
+            let d = first["record"]["diameter"].as_f64().map_or("—".into(), display_position);
+            let same = holes.iter().all(|h| h["record"]["diameter"] == first["record"]["diameter"]);
+            let what = match (holes.len(), same) {
+                (1, _) => format!("the ⌀{d} hole"),
+                (n, true) => format!("the {n} ⌀{d} holes"),
+                (n, false) => format!("{n} holes"),
+            };
+            let mut faces: Vec<u64> = in_holes.iter().copied().collect();
+            faces.sort_unstable();
+            parts.push(format!("{what} (face{} {})", if faces.len() == 1 { "" } else { "s" }, listed(&faces.iter().map(u64::to_string).collect::<Vec<_>>())));
+        }
+        let mut planes = vec![];
+        let mut others = vec![];
+        for face in on.iter().filter(|x| !in_holes.contains(x)) {
+            let record = analysis["faces"].as_array().and_then(|all| all.iter().find(|f| f["id"].as_u64() == Some(*face)));
+            match record.filter(|f| f["kind"] == "plane") {
+                Some(f) => {
+                    let normal: Vec<f64> = f["plane"]["normal"].as_array().into_iter().flatten().filter_map(Value::as_f64).collect();
+                    let area = f["area"].as_f64().map_or(String::new(), |a| format!(", {} mm²", a.round()));
+                    parts.push(format!("face {face} ({} plane{area})", facing_word(&normal)));
+                    planes.push(json!({"face": face, "normal": f["plane"]["normal"], "point": f["plane"]["point"]}));
+                }
+                None => {
+                    parts.push(format!("face {face}"));
+                    others.push(*face);
+                }
+            }
+        }
+        let base = format!("surface finish {finish} on {}", listed(&parts));
+        let ids: Vec<&str> = holes.iter().filter_map(|h| h["id"].as_str()).collect();
+        let number = item["number"].as_u64().map_or(String::new(), |n| format!("#{n}"));
+        trace.warn("requirement.not_acted_on", "part", format!("{base}: not checked"), json!({
+            "features": ids, "requirements": [format!("pmi:{number}")],
+            "face_finish": {"base": base, "finish": finish, "holes": ids, "planes": planes, "faces": others},
+        }));
+    }
+}

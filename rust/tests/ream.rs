@@ -114,7 +114,7 @@ fn without_a_reamer_of_its_fit_the_hole_is_drilled_to_size_and_the_fit_warned_of
         assert!(ops(&done, "ream").is_empty(), "{done}");
         let warned = fit_warnings(&done);
         assert_eq!(warned.len(), 1, "{warned:?}");
-        assert_eq!(warned[0]["says"], "fit H7 on the ⌀8 hole: not held: no H7 reamer of that size in the library, so they are drilled to the drawn size");
+        assert_eq!(warned[0]["says"], "fit H7 on the ⌀8 hole: not held: no H7 reamer of that size in the library, so they are cut to the drawn size");
         // Resolving again says it once.
         assert_eq!(fit_warnings(&finished(&done, &library)).len(), 1);
         let text = done["decisions"].to_string();

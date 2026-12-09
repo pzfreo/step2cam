@@ -477,9 +477,12 @@ Planned:
   facing, turning, grooving and parting, each traced, then handed to camlib's turning (#57).
 - **More of the mill:** an indexer or trunnion (3+2) merging the setups it can reach into one
   clamping; spindle power limiting cutting data.
-- **Fits** (ISO 286, from Specify's `fit:H7` answers): drill under size and ream; camlib has a
-  reaming operation. This needs a reamer tool type.
-- **Surface finish and ISO 2768**, once a rule uses them.
+- **Fits** (ISO 286): fitted through holes are drilled to their reamer's stated pilot and
+  reamed (#42). Allowing a tighter-class reamer, or reaming ± toleranced holes, needs the ISO 286
+  zones from a citable source (#195).
+- **Surface finish:** finishes the PMI states on particular faces are named with their holes and
+  faces, and say what cuts them, but still choose nothing (#183): that needs the finish each
+  tool achieves, stated by the shop. ISO 2768 is still only recorded.
 - **Optional:** an AP238 (STEP-NC) export; a second execution engine.
 
 ### Tapping

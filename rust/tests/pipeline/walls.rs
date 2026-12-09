@@ -190,7 +190,7 @@ fn notches_slots_and_the_v_channel_get_tools_that_fit() {
         "perpendicularity 0.05 on datum C (face 5): not checked",
         "position not checked: ⌀0.4 on the 4 ⌀4.4 holes (clearance H11); ⌀0.2 on the 2 ⌀2.5 holes (tapped M3); ⌀2 on the ⌀10 hole (fit H7)",
         // The ⌀10 H7 hole would be reamed; this library has no ⌀10 H7 reamer.
-        "fit H7 on the ⌀10 hole: not held: no H7 reamer of that size in the library, so they are drilled to the drawn size",
+        "fit H7 on the ⌀10 hole: not held: no H7 reamer of that size in the library, so they are cut to the drawn size",
         "setup top: 6 mm notch: its 4 inside corners are left r1.5 by em3 (the model has r1.2)",
         "setup top: 8 mm notch: its 2 square inside corners are left r3 by em6 (the model has them sharp)",
         "setup top: 8 mm notch: its 2 square inside corners are left r3 by em6 (the model has them sharp)",
