@@ -627,12 +627,14 @@ fn ream<'a>(cx: &mut SetupCut<'a>, op: &model::Ream, technology: Technology, op_
         cx.notes.push(format!("{op_id}: {label}: the pilot is open at full diameter only to Z{open_z:.3}, above the bore's end at Z{:.3}; not reamed", op.bottom_z));
         return Ok(None);
     }
-    if op.bottom == "through" && open_z > op.bottom_z - 0.05 {
+    // camlib reams no lower than the stock: a through hole at the stock's bottom is reamed to it.
+    let depth = open_z.max(cx.stock_bottom);
+    if op.bottom == "through" && depth > op.bottom_z - 0.05 {
         cx.notes.push(format!("{op_id}: {label}: the reamer stops at the exit (the stock or the part ends there), so its lead does not clear it: check the exit end of the bore"));
     }
     let mut out = json!({
         "kind": "reaming", "id": op_id, "tool": id(spec), "centers_mm": op.centers,
-        "pilot_diameter_mm": num(spec, "pilot_diameter")?, "depth_z_mm": open_z,
+        "pilot_diameter_mm": num(spec, "pilot_diameter")?, "depth_z_mm": depth,
         "clearance_z_mm": cx.clearance, "retract_z_mm": cx.retract,
         "retract_feed_mm_min": cut.get("retract_feed_mm_min").and_then(Value::as_f64).unwrap_or(num(&cut, "feed_mm_min")?),
     });

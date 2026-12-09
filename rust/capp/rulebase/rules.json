@@ -737,7 +737,7 @@
    "id": "tool.ream",
    "version": 1,
    "stage": "tools",
-   "rationale": "A fitted hole is reamed with a reamer of its size and fit (the reamer's `fit`, H7 say, matching the hole's) that states the pilot (pre-drill) diameter it wants. The hole is then drilled, or bored, to that pilot diameter. A reamer without a pilot diameter is not used: step2cam does not guess the reaming allowance.",
+   "rationale": "A fitted hole is reamed with a reamer of its size and fit (the reamer's `fit`, H7 say, matching the hole's) that states the pilot (pre-drill) diameter it wants. The hole is then drilled, or bored, to that pilot diameter. A reamer without a pilot diameter is not used: step2cam does not guess the reaming allowance. The holes are drilled to the pilot only when it can be cut open at full diameter through them (a drill whose point has room past the exit, or an end mill); otherwise they are drilled to the drawn size and the fit is warned of. A supplied reamer (tool.ream) sets the pilot; resolving then holds the ream to a reamer wanting that pilot.",
    "code": "settle.rs Cut::Ream; resources.rs Library::reamer",
    "sources": [
     {

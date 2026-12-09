@@ -1579,7 +1579,7 @@
       },
       "fit": {
        "type": "string",
-       "minLength": 1,
+       "pattern": "\\S",
        "description": "The hole fit it holds, such as H7: matched, ignoring case and spaces at the ends, to the fit Specify's answer asks for."
       },
       "pilot_diameter": {

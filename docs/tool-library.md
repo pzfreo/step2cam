@@ -85,7 +85,8 @@ on purpose.
     `pilot_diameter`: the hole your shop drills before this reamer, smaller than it. That is
     the reaming allowance, and it is yours to state: step2cam takes no allowance from a table,
     and does not use a reamer without one. A hole a fit is asked for is reamed only with a
-    reamer of its size and the same fit.
+    reamer of its size and the same fit, and only when a drill (with room for its point past
+    the exit) or an end mill can cut the pilot. A supplied `tool.ream` choice names the reamer.
 
   There are no defaults for these: camlib checks the holder against the stock, so a guessed
   holder would make that check meaningless. Optional: `shank_diameter`, `length_register`

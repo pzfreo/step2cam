@@ -383,8 +383,11 @@ impl<'a> Library<'a> {
             Cut::Thread(thread) => ("thread_mill", vec![("major", thread.major), ("start_diameter", thread.start_diameter), ("pitch", thread.pitch), ("stock_top", top), ("bottom_z", thread.bottom_z)]),
             Cut::VChannel(channel) => ("v_bit", vec![("angle", channel.angle)]),
             Cut::Ream(ream) => {
-                if tool["type"] == "reamer" && !tool["fit"].as_str().is_some_and(|f| f.trim().eq_ignore_ascii_case(ream.fit.trim())) {
-                    return Err(format!("{name}: it holds {}, not {}", tool["fit"].as_str().unwrap_or("no fit"), ream.fit));
+                let pilot = setup.and_then(|s| ream_pilot(&s.operations, ream));
+                let fits = tool["fit"].as_str().is_some_and(|f| f.trim().eq_ignore_ascii_case(ream.fit.trim()));
+                let wants = pilot.is_none_or(|p| tool["pilot_diameter"].as_f64().is_some_and(|d| (d - p).abs() <= 1e-6));
+                if tool["type"] == "reamer" && !(fits && wants) {
+                    return Err(reamer_mismatch(tool, ream, pilot));
                 }
                 ("reamer", vec![("diameter", ream.diameter), ("depth", self.ream_depth(ream, top))])
             }
@@ -419,14 +422,16 @@ impl<'a> Library<'a> {
     }
     /// The reamer for `ream`: of its fit (the fit is text, so it is matched here, not in the
     /// selector), then by the `reamer` selector. Reamers of another fit are turned down by name.
-    pub(crate) fn reamer(&self, ream: &Ream, top: f64) -> Result<(Option<&'a Value>, Vec<Considered>), String> {
+    /// With `pilot`, the diameter its holes are already drilled to, only a reamer wanting that
+    /// pilot is used.
+    pub(crate) fn reamer(&self, ream: &Ream, top: f64, pilot: Option<f64>) -> Result<(Option<&'a Value>, Vec<Considered>), String> {
         let depth = self.ream_depth(ream, top);
         let same = |t: &Value| t["fit"].as_str().is_some_and(|f| f.trim().eq_ignore_ascii_case(ream.fit.trim()));
+        let wants = |t: &Value| pilot.is_none_or(|p| t["pilot_diameter"].as_f64().is_some_and(|d| (d - p).abs() <= 1e-6));
         let mut single = Self::new(self.data)?;
-        single.tools = self.tools.iter().copied().filter(|t| t["type"] != "reamer" || same(t)).collect();
+        single.tools = self.tools.iter().copied().filter(|t| t["type"] != "reamer" || (same(t) && wants(t))).collect();
         let (tool, mut considered) = single.select("reamer", &[("diameter", ream.diameter), ("depth", depth)])?;
-        considered.extend(self.tools.iter().filter(|t| t["type"] == "reamer" && !same(t)).map(|t|
-            Considered::rejected(id(t), format!("{}: it holds {}, not {}", id(t), t["fit"].as_str().unwrap_or("no fit"), ream.fit))));
+        considered.extend(self.tools.iter().filter(|t| t["type"] == "reamer" && !(same(t) && wants(t))).map(|t| Considered::rejected(id(t), reamer_mismatch(t, ream, pilot))));
         Ok((tool, considered))
     }
     /// How far a reamer's flutes go into the material: from the stock top through the bore and,
@@ -532,3 +537,22 @@ impl<'a> Library<'a> {
         self.select("thread_mill", &inputs)
     }
 }
+
+/// Why a reamer is not used for `ream`: another fit, or another pilot than the holes are drilled to.
+fn reamer_mismatch(tool: &Value, ream: &Ream, pilot: Option<f64>) -> String {
+    let fit = tool["fit"].as_str().unwrap_or("no fit");
+    if !fit.trim().eq_ignore_ascii_case(ream.fit.trim()) {
+        return format!("{}: it holds {fit}, not {}", id(tool), ream.fit);
+    }
+    format!("{}: it wants a ⌀{} pilot; the holes are drilled to ⌀{}", id(tool), tool["pilot_diameter"], pilot.map_or(String::new(), |p| crate::plan::r(p).to_string()))
+}
+
+/// The diameter `ream`'s holes are drilled to for it: their hole operation's, once rewritten to
+/// a reamer's pilot (`reamed_to`). None while they are drilled to the drawn size.
+pub(crate) fn ream_pilot(ops: &[Operation], ream: &Ream) -> Option<f64> {
+    ops.iter().find_map(|o| match &o.cut {
+        Cut::Holes(h) if h.reamed_to.is_some() && !h.features.is_empty() && h.features.iter().all(|f| ream.features.contains(f)) => Some(h.diameter),
+        _ => None,
+    })
+}
+

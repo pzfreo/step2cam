@@ -82,12 +82,18 @@ pub(super) fn not_acted_on(analysis: &Value, reamed: &HashSet<String>, trace: &m
             _ => continue,
         };
         let (kind, spec) = value.split_once(':').unwrap_or(("fit", value));
-        let (on, ids) = named(features, target);
+        let (mut on, mut ids) = named(features, target);
+        // Reamed holes are acted on (resolving the tools warns instead when they cannot be):
+        // the warning names only the holes of a pattern that are not.
+        if kind == "fit" && on_hole && ids.iter().any(|id| reamed.contains(id)) {
+            ids.retain(|id| !reamed.contains(id));
+            if ids.is_empty() { continue; }
+            let blind = if ids.len() == 1 { "hole" } else { "holes" };
+            on = format!("{on} ({} {blind} blind or threaded, so not reamed: {})", ids.len(), ids.join(", "));
+        }
         let says = match kind {
             // Acted on: threaded, or cut to the drawn clearance size.
             "tapped" | "clearance" if on_hole => continue,
-            // Reamed: settle warns instead when no reamer of the fit is in the library.
-            "fit" if on_hole && ids.iter().all(|id| reamed.contains(id)) => continue,
             "fit" if on_hole => format!("fit {spec} on {on}: not held: cut to the drawn size with no finishing pass, ream or bore"),
             "fit" => format!("fit {spec} on {on}: not held: no finishing pass is planned"),
             _ => format!("{kind} {spec} on {on}: not planned"),

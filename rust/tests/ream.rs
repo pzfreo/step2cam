@@ -147,3 +147,127 @@ fn blind_and_threaded_fitted_holes_are_not_reamed_and_keep_their_warning() {
     assert_eq!(warned.len(), 1);
     assert!(warned[0]["says"].as_str().unwrap().contains("not held: cut to the drawn size"), "{}", warned[0]["says"]);
 }
+
+/// A ⌀8 H7 through hole counterbored ⌀14 from the bottom face, so cut from the bottom, where the
+/// stock is the part and the hole exits at the stock's bottom; and a plain ⌀8 H7 through hole
+/// cut from the top.
+fn two_sides() -> Value {
+    let bottom = with(hole([0., 0., 1.], [5., 5., -10.], 8., 8., "through"), "cbore", json!({"diameter": 14, "depth": 2}));
+    let top = down(-5., -5., 8., 10., "through");
+    tapped(json!({"hole.function:holes:0": "fit:H7", "hole.function:holes:1": "fit:H7"}), holes_only(&[bottom, top]))
+}
+
+#[test]
+fn a_hole_exiting_at_the_stock_bottom_is_reamed_to_it_and_camlib_takes_it() {
+    let tools = tools(&[reamer("H7", 7.8)]);
+    let plan = capp::plan::plan(&two_sides(), None, &Default::default()).unwrap();
+    let done = finished(&plan, &tools);
+    let (jobs, _) = step2cam::job::jobs(&done, &tools).unwrap();
+    let mut reamed = 0;
+    for job in &jobs {
+        let stock_bottom = number(&job.manifest["stock"]["min_mm"][2]);
+        for op in list(&job.manifest["operations"]).iter().filter(|o| o["kind"] == "reaming") {
+            assert!(number(&op["depth_z_mm"]) >= stock_bottom - 1e-9, "{op}");
+            reamed += 1;
+        }
+        step2cam::simulate::simulate(&job.manifest.to_string()).unwrap_or_else(|e| panic!("{}: {e:?}", job.setup));
+    }
+    assert_eq!(reamed, 2, "{}", done["decisions"]);
+}
+
+#[test]
+fn an_excluded_ream_leaves_its_holes_drilled_to_size_with_the_fit_warned_of() {
+    let tools = tools(&[reamer("H7", 7.8)]);
+    let plan = capp::plan::plan(&fitted(), None, &Default::default()).unwrap();
+    let done = finished(&plan, &tools);
+    let n = list(&done["setups"][0]["operations"]).iter().position(|o| o["kind"] == "ream").unwrap() + 1;
+    let mut excluded = plan.clone();
+    capp::finish(&mut excluded, &tools, &[json!({"operation": format!("top-{n}-ream"), "message": "invalid reaming parameters"})]).unwrap();
+    let drilled = ops(&excluded, "holes").into_iter().find(|o| list(&o["features"]).contains(&json!("holes:9"))).unwrap();
+    assert_eq!(drilled["diameter"], 8.);
+    assert!(drilled.get("reamed_to").is_none(), "{drilled}");
+    assert!(ops(&excluded, "ream").is_empty());
+    assert!(list(&excluded["skipped"]).iter().all(|s| s["feature"] != "holes:9"), "{}", excluded["skipped"]);
+    let warned = fit_warnings(&excluded);
+    assert_eq!(warned.len(), 1, "{warned:?}");
+    assert!(warned[0]["says"].as_str().unwrap().contains("the ream was refused by the execution engine (invalid reaming parameters)"), "{}", warned[0]["says"]);
+}
+
+#[test]
+fn the_pilot_is_spotted_like_any_drilled_hole() {
+    // The library has a ⌀7.8 drill, not a ⌀8 one: the spot is made for the pilot's drill.
+    let tools = tools(&[reamer("H7", 7.8)]);
+    let done = finished(&capp::plan::plan(&fitted(), None, &Default::default()).unwrap(), &tools);
+    let spotted: Vec<&Value> = ops(&done, "spot_drill").iter().flat_map(|o| list(&o["features"])).collect();
+    assert!(spotted.contains(&&json!("holes:9")), "{}", done["decisions"]);
+}
+
+#[test]
+fn a_pilot_that_cannot_be_cut_open_leaves_the_hole_at_size() {
+    // Part material 0.5 mm past the exit: no room for the ⌀7.8 drill's point.
+    let tools = tools(&[reamer("H7", 7.8)]);
+    let mut plan = capp::plan::plan(&fitted(), None, &Default::default()).unwrap();
+    for op in plan["setups"][0]["operations"].as_array_mut().unwrap() {
+        if (op["kind"] == "holes" || op["kind"] == "ream") && list(&op["features"]).contains(&json!("holes:9")) {
+            op["exit_clear_mm"] = json!(0.5);
+        }
+    }
+    let done = finished(&plan, &tools);
+    assert!(ops(&done, "ream").is_empty());
+    let drilled = ops(&done, "holes").into_iter().find(|o| list(&o["features"]).contains(&json!("holes:9"))).unwrap();
+    assert_eq!(drilled["diameter"], 8.);
+    let warned = fit_warnings(&done);
+    assert_eq!(warned.len(), 1, "{warned:?}");
+    assert!(warned[0]["says"].as_str().unwrap().contains("reamer8h7's ⌀7.8 pilot cannot be drilled to full diameter at the exit: part material 0.5 mm beyond it"), "{}", warned[0]["says"]);
+}
+
+#[test]
+fn a_supplied_reamer_sets_the_pilot() {
+    let mut other = reamer("H7", 7.9);
+    other["id"] = json!("reamer8b");
+    let tools = tools(&[reamer("H7", 7.8), other]);
+    let plan = capp::plan::plan(&fitted(), None, &Default::default()).unwrap();
+    // Its own choice: the larger pilot.
+    let own = finished(&plan, &tools);
+    assert_eq!(ops(&own, "ream")[0]["tool"], "reamer8b");
+    let mut asked = plan.clone();
+    asked["supplied_decisions"] = json!([{"rule": "tool.ream@1", "subject": "top:ream", "choice": "reamer8h7", "source": "agent:shop", "reason": "the reamer on the machine"}]);
+    let done = finished(&asked, &tools);
+    assert_eq!(ops(&done, "ream")[0]["tool"], "reamer8h7", "{}", done["supplied_decisions"]);
+    assert_eq!(done["supplied_decisions"][0]["accepted"], true, "{}", done["supplied_decisions"]);
+    let drilled = ops(&done, "holes").into_iter().find(|o| list(&o["features"]).contains(&json!("holes:9"))).unwrap();
+    assert_eq!(drilled["diameter"], 7.8);
+}
+
+#[test]
+fn each_unreamed_fitted_hole_is_named_even_where_the_words_repeat() {
+    let plan = capp::plan::plan(&two_sides(), None, &Default::default()).unwrap();
+    let done = finished(&plan, &tools(&[]));
+    let mut named: Vec<String> = fit_warnings(&done).iter().flat_map(|d| list(&d["features"]).iter().map(|f| f.as_str().unwrap().to_string())).collect();
+    named.sort();
+    assert_eq!(named, ["holes:0", "holes:1"], "{}", done["decisions"]);
+}
+
+#[test]
+fn resolving_again_without_the_reamer_restores_the_drawn_size() {
+    let plan = capp::plan::plan(&fitted(), None, &Default::default()).unwrap();
+    let mut resolved = plan.clone();
+    capp::resolve(&mut resolved, &tools(&[reamer("H7", 7.8)])).unwrap();
+    let pilot = |p: &Value| ops(p, "holes").into_iter().find(|o| list(&o["features"]).contains(&json!("holes:9"))).unwrap()["diameter"].clone();
+    assert_eq!(pilot(&resolved), 7.8);
+    capp::resolve(&mut resolved, &tools(&[])).unwrap();
+    assert_eq!(pilot(&resolved), 8.);
+}
+
+#[test]
+fn a_pattern_fit_names_only_the_holes_not_reamed() {
+    let mut analysis = fixture("plate.analysis.json");
+    analysis["table"] = json!({"rows": []});
+    // One member of the pattern is threaded, so it is not reamed.
+    analysis["resume"] = json!({"answers": {"hole.function:hole_patterns.grid:6.7.8.10.11.13": "fit:H7", "hole.function:holes:6": "tapped:M8"}});
+    let plan = capp::plan::plan(&analysis, None, &Default::default()).unwrap();
+    let warned = fit_warnings(&plan);
+    assert_eq!(warned.len(), 1, "{warned:?}");
+    assert_eq!(warned[0]["features"], json!(["holes:6"]));
+    assert!(warned[0]["says"].as_str().unwrap().contains("(1 hole blind or threaded, so not reamed: holes:6)"), "{}", warned[0]["says"]);
+}
