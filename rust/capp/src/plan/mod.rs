@@ -93,12 +93,39 @@ pub struct Options {
     /// Maximum transverse bar width accepted by the selected vise.
     pub stock_width_limit: Option<f64>,
     pub rough_from: String,
+    /// The stock the user states, in mm, its sides in any order: used when it holds the part with
+    /// its margins, in place of a standard bar.
+    pub stock: Option<[f64; 3]>,
 }
 
 impl Default for Options {
     fn default() -> Self {
-        Self { margin: 2., top_stock: 1., bottom_stock: 0., skin: 0.5, stock_width_limit: None, rough_from: "top".into() }
+        Self { margin: 2., top_stock: 1., bottom_stock: 0., skin: 0.5, stock_width_limit: None, rough_from: "top".into(), stock: None }
     }
+}
+
+/// The stated stock's sides in the roughing frame (across, across, thickness), when it holds
+/// `size` (the part with its margins, in that frame): of the ways round that hold it, the one
+/// with the least extra thickness, then the least extra on either side.
+pub(crate) fn stated_fit(size: [f64; 3], stated: [f64; 3]) -> Option<[f64; 3]> {
+    const ORDERS: [[usize; 3]; 6] = [[0, 1, 2], [1, 0, 2], [0, 2, 1], [2, 0, 1], [1, 2, 0], [2, 1, 0]];
+    let extra = |t: &[f64; 3]| ((t[2] - size[2]), (t[0] - size[0]).max(t[1] - size[1]));
+    ORDERS.iter().map(|o| [stated[o[0]], stated[o[1]], stated[o[2]]])
+        .filter(|t| (0..3).all(|i| t[i] >= size[i] - 1e-9))
+        .min_by(|a, b| { let (x, y) = (extra(a), extra(b)); x.0.total_cmp(&y.0).then(x.1.total_cmp(&y.1)) })
+}
+
+/// The stock's thickness along the tool axis for a roughing-frame `size`: the stated stock's when
+/// it holds it, else the standard bar's, else the size itself.
+pub(crate) fn stock_thickness(size: [f64; 3], options: &Options) -> f64 {
+    options.stock.and_then(|s| stated_fit(size, s)).map(|t| t[2])
+        .or_else(|| standard_bar(size, options.stock_width_limit).map(|bar| bar[0]))
+        .unwrap_or(size[2])
+}
+
+/// `100 × 60 × 20`.
+fn sides(s: [f64; 3]) -> String {
+    s.map(display_position).join(" × ")
 }
 
 struct Context<'a> {
@@ -262,12 +289,17 @@ pub fn build(analysis: &Value, mesh: Option<&Value>, options: &Options) -> Resul
     let width = usize::from(size[0] > size[1]);
     let length = 1 - width;
     let bars = &crate::rules::standard_sizes()["flat_bar"];
-    let chosen_bar = standard_bar(size, options.stock_width_limit);
-    let stock_size = if let Some(bar) = chosen_bar {
+    // The stock the user states, when it holds the part with its margins; else a standard bar.
+    let stated = options.stock.and_then(|s| stated_fit(size, s));
+    let chosen_bar = if stated.is_some() { None } else { standard_bar(size, options.stock_width_limit) };
+    let target = stated.or_else(|| chosen_bar.map(|bar| {
         let mut target = size;
         target[2] = bar[0];
         target[width] = bar[1];
         target[length] = size[length].ceil();
+        target
+    }));
+    if let Some(target) = target {
         for local in 0..3 {
             let i = axes[local];
             let extra = target[local] - size[local];
@@ -278,8 +310,13 @@ pub fn build(analysis: &Value, mesh: Option<&Value>, options: &Options) -> Resul
                 stock_hi[i] += extra / 2.;
             }
         }
+    }
+    let stock_size = if let (Some(target), Some(given)) = (stated, options.stock) {
+        json!({"kind":"stated", "size_mm":given, "requested_mm":size, "in_frame_mm":target,
+            "allocation":"extra thickness below the part; extra across it split equally between sides, keeping all margins as minimums"})
+    } else if let Some(bar) = chosen_bar {
         json!({"kind":"standard", "source":bars["source"], "requested_mm":size, "cross_section_mm":bar,
-            "sawn_length_mm":target[length], "allocation":"extra thickness below the part; width and sawn-length extra split equally between sides, keeping all margins as minimums"})
+            "sawn_length_mm":target.map_or(size[length], |t| t[length]), "allocation":"extra thickness below the part; width and sawn-length extra split equally between sides, keeping all margins as minimums"})
     } else { json!({"kind":"computed", "source":bars["source"], "requested_mm":size}) };
     let frames: HashMap<&'static str, Frame> = SETUPS
         .iter()
@@ -317,7 +354,16 @@ pub fn build(analysis: &Value, mesh: Option<&Value>, options: &Options) -> Resul
     let mut by_setup: HashMap<&'static str, Vec<Hole>> = HashMap::new();
     let mut slots: HashMap<&'static str, Vec<model::Cut>> = HashMap::new();
     let mut trace = Trace::default();
-    if chosen_bar.is_none() {
+    if let Some(given) = options.stock {
+        let needs = format!("the part with its margins needs {} mm", sides(size));
+        if stated.is_some() {
+            trace.decide("setup.standard_sizes", rough_from, "chosen", &format!("the stated stock, {} mm, holds the part with its margins ({needs}): extra thickness below the part, extra across it split equally between sides", sides(given)), json!({"chosen":stock_size}));
+        } else {
+            trace.warn("setup.standard_sizes", rough_from, format!("the stated stock, {} mm, does not hold the part with its margins ({needs}): it is not used", sides(given)), json!({"chosen":{"stated_mm":given}}));
+        }
+    }
+    if stated.is_some() {
+    } else if chosen_bar.is_none() {
         trace.warn("setup.standard_sizes", rough_from, format!("no standard flat bar in {} holds {} × {} × {} mm; stock is the computed size", bars["source"]["ref"].as_str().unwrap(), show(size[0]), show(size[1]), show(size[2])), json!({"chosen":{"stock_size":stock_size}}));
     } else {
         trace.decide("setup.standard_sizes", rough_from, "chosen", "standard flat bar, not checked against your shop; extra thickness below the part to preserve the top margin and tool reach; sides evenly to preserve minimum margins", json!({"chosen":stock_size}));

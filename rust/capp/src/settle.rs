@@ -641,6 +641,7 @@ fn resolve_with(plan: &mut Plan, library_data: &Value, trace: &mut Trace) -> Res
         trace.decide("machine.spindle.tool_size", id(tool), "removed", why, Value::Null);
     }
     let group = material(plan, library_data, trace);
+    stated_stock(trace);
     let plan_material = plan.material.as_ref().and_then(|m| m["used"].as_str()).map(String::from);
     for setup in &mut plan.setups {
         pilot_holes(setup, &library, trace)?;
@@ -1192,6 +1193,26 @@ fn technology(tool: &Value, group: Option<&str>) -> (serde_json::Map<String, Val
     };
     out.insert("source".into(), json!(source));
     (out, source)
+}
+
+/// The stock the user states (a supplied `setup.standard_sizes` decision on `part`) is used when
+/// the part is planned (`plan::Options::stock`); here the supplied choice is accepted by the
+/// decision that used it, or refused with the reason it was not used.
+fn stated_stock(trace: &mut Trace) {
+    const RULE: &str = "setup.standard_sizes";
+    let Some(n) = trace.supplied.iter().position(|s| s["rule"] == RULE && s["subject"] == "part" && s.get("operation").is_none_or(Value::is_null)) else { return };
+    if trace.supplied[n].get("accepted").is_some() { return }
+    let cited = crate::trace::cite(RULE);
+    if crate::supplied::stock_sizes(&trace.supplied[n]["choice"]).is_none() {
+        return trace.refuse(n, "the choice must be {\"size_mm\": [three sizes in mm]}");
+    }
+    let used = trace.decisions.iter().rev().find(|d| d["rule"] == cited.as_str() && d["chosen"]["kind"] == "stated").and_then(|d| d["id"].as_str()).map(String::from);
+    let unfit = trace.decisions.iter().any(|d| d["rule"] == cited.as_str() && d["chosen"]["stated_mm"].is_array());
+    match used {
+        Some(id) => trace.accept(n, &id),
+        None if unfit => trace.refuse(n, "it does not hold the part with its margins"),
+        None => trace.refuse(n, "the part was planned without it; stock is chosen when the part is planned"),
+    }
 }
 
 /// The material the part is cut from, and its ISO 513 group. Three sources can name it: the

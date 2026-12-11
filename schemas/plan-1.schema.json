@@ -300,7 +300,7 @@
     "operations"
    ],
    "properties": {
-    "stock_size": {"type":"object", "required":["kind"], "properties":{"kind":{"enum":["standard","computed","remaining","library"]}}},
+    "stock_size": {"type":"object", "required":["kind"], "properties":{"kind":{"enum":["standard","computed","remaining","library","stated"]}}},
     "stock_note": {"type": "string", "description": "Actual carry premise, or explicit freed part-sized block fallback."},
     "before_setup": {
      "type": "object", "required": ["kind", "after_setup", "says"], "additionalProperties": false,

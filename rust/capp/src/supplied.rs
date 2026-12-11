@@ -88,6 +88,24 @@ impl Trace {
         }
     }
 }
+/// The stock the user states: the last supplied `setup.standard_sizes` decision on `part` whose
+/// choice is `{"size_mm": [a, b, c]}`, three sizes in mm, in any order.
+pub fn stated_stock(resources: &Value) -> Option<[f64; 3]> {
+    resources["decisions"].as_array()?.iter().rev()
+        .find(|d| d["rule"].as_str().is_some_and(|r| r.split('@').next() == Some("setup.standard_sizes")) && d["subject"] == "part" && d.get("operation").is_none_or(Value::is_null))
+        .and_then(|d| stock_sizes(&d["choice"]))
+}
+
+/// `{"size_mm": [a, b, c]}` as three positive sizes.
+pub(crate) fn stock_sizes(choice: &Value) -> Option<[f64; 3]> {
+    let a = choice["size_mm"].as_array().filter(|a| a.len() == 3)?;
+    let mut out = [0.; 3];
+    for (i, v) in a.iter().enumerate() {
+        out[i] = v.as_f64().filter(|x| x.is_finite() && *x > 0.)?;
+    }
+    Some(out)
+}
+
 pub fn supported(rule: &str) -> bool {
-    matches!(rule, "tool.hole.drill_or_bore" | "tool.counterbore.bore_mill" | "tool.slot.bore_mill" | "tool.notch.pocket_mill" | "tool.thread_mill" | "tool.thread.tap_or_mill" | "tool.v_channel.v_bit" | "tool.edge_chamfer.chamfer_mill" | "tool.ream" | "requirement.material.group")
+    matches!(rule, "tool.hole.drill_or_bore" | "tool.counterbore.bore_mill" | "tool.slot.bore_mill" | "tool.notch.pocket_mill" | "tool.thread_mill" | "tool.thread.tap_or_mill" | "tool.v_channel.v_bit" | "tool.edge_chamfer.chamfer_mill" | "tool.ream" | "requirement.material.group" | "setup.standard_sizes")
 }
