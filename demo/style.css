@@ -18,6 +18,9 @@ h1 { margin: 0; font: 500 18px var(--mono); letter-spacing: .02em; }
 .views { display: flex; gap: 4px; }
 .views button, .open { min-height: 36px; padding: 0 14px; border-radius: 6px; border: 1px solid var(--line-strong); background: transparent; display: inline-flex; align-items: center; }
 .views button:hover { background: var(--active); }
+.stock-material { align-items: center; }
+.stock-material label { font-size: 12px; color: var(--muted); }
+.stock-material input { min-height: 34px; width: 13em; padding: 0 10px; border-radius: 6px; border: 1px solid var(--line-strong); background: transparent; color: inherit; font: inherit; }
 .open { border-color: var(--accent); color: #a8d0ff; font-weight: 500; cursor: pointer; }
 .open:hover, .open:focus-within { background: #1c3a5c; }
 .open input { position: absolute; width: 1px; height: 1px; opacity: 0; }

@@ -97,9 +97,9 @@
   },
   {
    "id": "requirement.material.group",
-   "version": 1,
+   "version": 2,
    "stage": "requirements",
-   "rationale": "The part's material is Specify's answer (part.material), unless the resources override it (overrides.material). It is placed in an ISO 513 group by the whole words of its name; a printed material or a name nothing matches gets no group, and the tools' own cutting data are used. A stand-in until specify-core gives the material's family.",
+   "rationale": "The part's material is the stock material the user states (a supplied decision on part), else the resources' override (overrides.material), else Specify's answer from the part's PMI (part.material). It is placed in an ISO 513 group by the whole words of its name; a printed material or a name nothing matches gets no group, and the tools' own cutting data are used. A stand-in until specify-core gives the material's family.",
    "code": "settle.rs material; reference.rs iso513_group",
    "sources": [
     {
@@ -111,6 +111,20 @@
     {
      "kind": "step2cam",
      "note": "placing a material by the words of its name, a stand-in"
+    }
+   ]
+  },
+  {
+   "id": "requirement.material.conflict",
+   "version": 1,
+   "stage": "requirements",
+   "warning_label": "material sources disagree",
+   "rationale": "The material can come from the stock material the user states, the resources' override and the part's PMI. When they name different materials, the first of those given is used (the user knows the stock on the bench), and the others are named in a warning, so the disagreement is checked rather than settled silently.",
+   "code": "settle.rs material",
+   "sources": [
+    {
+     "kind": "step2cam",
+     "note": "a part whose drawing, CAM file and user named three different materials (#189)"
     }
    ]
   },

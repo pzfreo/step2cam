@@ -92,7 +92,7 @@
       "string",
       "null"
      ],
-     "description": "Specify's answer, part.material."
+     "description": "Specify's answer from the part's PMI, part.material."
     },
     "override": {
      "type": [
@@ -100,6 +100,22 @@
       "null"
      ],
      "description": "The resources' overrides.material, once capp::finish has run."
+    },
+    "input": {
+     "type": [
+      "string",
+      "null"
+     ],
+     "description": "The stock material the user states: a supplied requirement.material.group decision on part, once capp::finish has run."
+    },
+    "source": {
+     "enum": [
+      "input",
+      "override",
+      "pmi",
+      null
+     ],
+     "description": "Which of input, override and specified (the part's PMI) used was taken from."
     },
     "used": {
      "type": [

@@ -1194,22 +1194,51 @@ fn technology(tool: &Value, group: Option<&str>) -> (serde_json::Map<String, Val
     (out, source)
 }
 
-/// The material the part is cut from: Specify's answer, unless the resources override it, and its
-/// ISO 513 group. Writes `material` into the plan and returns the group.
+/// The material the part is cut from, and its ISO 513 group. Three sources can name it: the
+/// stock material the user states (a supplied `requirement.material.group` decision on `part`),
+/// the resources' `overrides.material`, and the part's PMI (Specify's `part.material`). The first
+/// given is used, in that order; any other that names a different material is a conflict, which
+/// is warned of rather than settled silently. Writes `material` into the plan and returns the group.
 fn material(plan: &mut Plan, library: &Value, trace: &mut Trace) -> Option<String> {
+    const RULE: &str = "requirement.material.group";
     let specified = plan.material.as_ref().and_then(|m| m["specified"].as_str()).map(String::from);
     let over = library["overrides"]["material"].as_str().filter(|m| !m.is_empty()).map(String::from);
-    let used = over.clone().or(specified.clone());
+    // Found whether or not an earlier finish accepted it: resolving again reads it again.
+    let supplied = trace.supplied.iter().position(|s| s["rule"] == RULE && s["subject"] == "part");
+    let input = supplied.and_then(|n| trace.supplied[n]["choice"].as_str()).map(str::trim).filter(|m| !m.is_empty()).map(String::from);
+    if let Some(n) = supplied.filter(|_| input.is_none()) {
+        if trace.supplied[n].get("accepted").is_none() {
+            trace.refuse(n, "the choice must be the material's name");
+        }
+    }
+    let sources = [(input.clone(), "input", "the stock material input"), (over.clone(), "override", "the resources' override"), (specified.clone(), "pmi", "the part's PMI (part.material)")];
+    let chosen = sources.iter().find(|(m, ..)| m.is_some());
+    let used = chosen.and_then(|(m, ..)| m.clone());
+    let (source, from) = chosen.map_or((None, ""), |(_, key, words)| (Some(*key), *words));
     let placed = used.as_deref().and_then(crate::reference::iso513_group);
-    let from = if over.is_some() { "the resources' override" } else { "Specify (part.material)" };
     let (outcome, says) = match (&used, &placed) {
         (None, _) => ("none", "no material is given: the tools' own cutting data are used".to_string()),
         (Some(m), None) => ("none", format!("{m}, from {from}, is in no ISO 513 group this can place: the tools' own cutting data are used")),
         (Some(m), Some((g, word))) => ("chosen", format!("{m}, from {from}, is ISO 513 group {g} (by the word \"{word}\")")),
     };
     let group = placed.map(|(g, _)| g);
-    trace.decide("requirement.material.group", "part", outcome, &says, json!({"chosen": group}));
-    plan.material = Some(json!({"specified": specified, "override": over, "used": used, "iso513": group}));
+    let id = trace.decide(RULE, "part", outcome, &says, json!({"chosen": group}));
+    if let Some(n) = supplied.filter(|n| input.is_some() && trace.supplied[*n].get("accepted").is_none()) {
+        trace.accept(n, &id);
+    }
+    // Every other source that names a different material.
+    let same = |a: &str, b: &str| a.trim().eq_ignore_ascii_case(b.trim());
+    let differing: Vec<String> = sources.iter().filter(|(_, key, _)| Some(*key) != source)
+        .filter_map(|(m, _, words)| m.as_ref().filter(|m| !same(m, used.as_deref().unwrap_or_default())).map(|m| format!("{words} says {m}")))
+        .collect();
+    if let (Some(m), false) = (&used, differing.is_empty()) {
+        let text = format!("material conflict: {m} is used, from {from}, but {}: check which is right; the cutting data and grip check follow {m}", crate::plan::listed(&differing));
+        let detail = json!({"material": {"used": m, "input": input, "override": over, "specified": specified}});
+        if !trace.warnings.contains(&text) {
+            trace.warn("requirement.material.conflict", "part", text, detail);
+        }
+    }
+    plan.material = Some(json!({"specified": specified, "override": over, "input": input, "used": used, "source": source, "iso513": group}));
     group
 }
 

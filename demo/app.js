@@ -1173,9 +1173,10 @@ async function buildPlan(m) {
     host.prepend(block);
   }
   const material = plan.material || {};
-  const from = material.override ? "the tool library's override" : material.specified ? "Specify" : null;
+  const from = { input: "your stock material", override: "the tool library's override", pmi: "the part's PMI" }[material.source]
+    || (material.override ? "the tool library's override" : material.specified ? "the part's PMI" : null);
   const materialLabel = `${material.used ? `${escapeHtml(material.used)} (from ${escapeHtml(from || "plan")})` : "material not given"}${material.iso513 ? ` · ISO 513 ${escapeHtml(material.iso513)}` : material.used ? " · no ISO 513 group" : ""}`;
-  const materialWhy = (plan.decisions || []).filter((d) => d.rule.startsWith("requirement.material.group@")).map((d) => d.id);
+  const materialWhy = (plan.decisions || []).filter((d) => /^requirement\.material\.(group|conflict)@/.test(d.rule)).map((d) => d.id);
   const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
   fact(`${plural(plan.setups.length, "setup")} · ${plural(m.operations.size, "operation")} · ${plural(plan.skipped.length, "feature")} not cut · ${plural(plan.warnings.length, "warning")}`);
   m.planView = { rules, decisions, cards: new Map(), selected: null };
@@ -1886,6 +1887,12 @@ for (const button of document.querySelectorAll("[data-machine]")) {
   });
 }
 
+// The stock material: used over the part's PMI, so a change plans the open part again.
+$("stock-material").addEventListener("change", () => {
+  count("stock-material");
+  if (openPart) run(openPart.name, openPart.bytes.slice(0));
+});
+
 // Progress belongs to the current request; the worker can still be finishing an older one.
 let busyTimer, busyStarted;
 let busyFeatures = null, busySetups = null, busyOption = null;
@@ -1966,7 +1973,8 @@ function run(name, bytes, own, workholding) {
   $("busy").hidden = false;
   $("start").hidden = true;
   showBanner("");
-  worker.postMessage({ id, name, bytes, workholding, library: { machine: machine.machine, file: machine.file } }, [bytes]);
+  const material = $("stock-material").value.trim() || undefined;
+  worker.postMessage({ id, name, bytes, workholding, material, library: { machine: machine.machine, file: machine.file } }, [bytes]);
 }
 
 worker.onmessage = ({ data: { id, data, error, progress, post, setup, result } }) => {

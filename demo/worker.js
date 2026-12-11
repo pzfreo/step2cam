@@ -25,7 +25,7 @@ function loadLibrary(url) {
 }
 
 let planned = null;
-self.onmessage = async ({ data: { id, name, bytes, library, workholding, post, setup } }) => {
+self.onmessage = async ({ data: { id, name, bytes, library, workholding, material, post, setup } }) => {
   if (post) {
     try {
       if (!planned || planned.id !== id) throw new Error("The plan has changed; open the setup again.");
@@ -54,6 +54,10 @@ self.onmessage = async ({ data: { id, name, bytes, library, workholding, post, s
     if (workholding) {
       tools.decisions = [...(tools.decisions || []).filter((d) => d.rule.split("@")[0] !== "setup.workholding"),
         { rule: "setup.workholding", subject: "part", choice: workholding, source: "user", reason: "chosen in the page Workholding block" }];
+    }
+    if (material) {
+      tools.decisions = [...(tools.decisions || []).filter((d) => !(d.rule.split("@")[0] === "requirement.material.group" && d.subject === "part")),
+        { rule: "requirement.material.group", subject: "part", choice: material, source: "user", reason: "the stock material entered on the page" }];
     }
     const input = new Uint8Array(bytes);
     // An assembly opens at its largest part.

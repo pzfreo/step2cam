@@ -46,6 +46,17 @@
       <button type="button" class="pane-size" data-machine="haas-vf2" aria-pressed="false">Haas VF-2 <small class="tag">…</small></button>
       <button type="button" class="pane-size" data-machine="linuxcnc-vmc" aria-pressed="false">LinuxCNC mill (placeholder) <small class="tag">…</small></button>
     </div>
+    <div class="views stock-material" role="group" aria-label="Stock material">
+      <label for="stock-material">Stock material</label>
+      <!-- What the stock on the bench is made of. Left empty, the part's PMI names it. -->
+      <input id="stock-material" list="stock-materials" placeholder="from the part's PMI" autocomplete="off"
+        title="What the stock is made of. It is used over the part's PMI; where they differ, the plan warns of it.">
+      <datalist id="stock-materials">
+        <option value="Aluminium 6082-T6"><option value="Aluminium 2024-T3"><option value="Steel 4140 (42CrMo4)">
+        <option value="Stainless steel 303 (1.4305)"><option value="Brass CZ121 (CW614N)"><option value="POM-C acetal copolymer">
+        <option value="PA66"><option value="PA6T"><option value="PEEK">
+      </datalist>
+    </div>
     <label class="open">Open STEP file<input id="file" type="file" accept=".step,.stp,.STEP,.STP"></label>
     <details id="desktop-menu" class="desktop-only">
       <summary aria-label="Page menu">☰ Menu</summary>

@@ -391,7 +391,17 @@ names, and the decision chain behind it, with each rule's rationale and sources.
 
 ### Material
 
-The material is Specify's `part.material` answer, unless the resources set `overrides.material`.
+The material comes from the first of these that is given:
+1. the stock material the user states: a supplied decision
+   `{"rule":"requirement.material.group","subject":"part","choice":"PA66","source":"user","reason":"…"}`
+   (the page's **Stock material** box writes it);
+2. the resources' `overrides.material`;
+3. Specify's `part.material` answer, from the part's PMI.
+
+The plan's `material` records each (`input`, `override`, `specified`), the one `used` and its
+`source`. When another of them names a different material, `requirement.material.conflict`
+warns, naming each: the user knows the stock on the bench, so their input is used, but the
+disagreement is shown, not settled silently (#189).
 specify-pmi gives the material's name but not its family (specify-pmi#158), so the name's whole
 words are matched against `iso513-groups.json`:
 - `stainless` places it in M, `aluminium` and the plastics in N, `steel` in P, and so on.
@@ -649,8 +659,9 @@ a point angle at least as large as the following twist drill's.
 
 This round supports tool IDs for `tool.hole.drill_or_bore`, `tool.counterbore.bore_mill`,
 `tool.slot.bore_mill`, `tool.notch.pocket_mill`, `tool.thread_mill`,
-`tool.v_channel.v_bit`, and `tool.edge_chamfer.chamfer_mill`, plus the clamping object above
-and `setup.workholding` on subject `part` (candidate ID, checked by `process` after simulation).
+`tool.v_channel.v_bit`, and `tool.edge_chamfer.chamfer_mill`, plus the clamping object above,
+`setup.workholding` on subject `part` (candidate ID, checked by `process` after simulation),
+and `requirement.material.group` on subject `part` (the stock material's name; see Material).
 Hole choices may be drills or boring end mills. Every tool passes the same selector keep
 conditions and inputs as the rule. Clearing and follow-roughing tools, spot drills, setup
 order, and all other decisions are not suppliable this round; clearing still uses
