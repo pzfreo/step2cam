@@ -123,6 +123,8 @@ fn the_stock_material_the_user_states_is_used_and_a_differing_pmi_is_warned_of()
     assert_eq!(said["source"], "user");
     assert_eq!(plan["supplied_decisions"][0]["accepted"], true);
     assert_eq!(conflicts(&plan), ["material conflict: PA66 is used, from the stock material input, but the part's PMI (part.material) says PA6T: check which is right; the cutting data and grip check follow PA66"]);
+    let validator = jsonschema::validator_for(&read("schemas/plan-1.schema.json")).unwrap();
+    assert!(validator.is_valid(&plan), "{:?}", validator.iter_errors(&plan).map(|e| e.to_string()).collect::<Vec<_>>());
 }
 
 #[test]

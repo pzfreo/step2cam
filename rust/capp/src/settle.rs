@@ -1206,10 +1206,8 @@ fn material(plan: &mut Plan, library: &Value, trace: &mut Trace) -> Option<Strin
     // Found whether or not an earlier finish accepted it: resolving again reads it again.
     let supplied = trace.supplied.iter().position(|s| s["rule"] == RULE && s["subject"] == "part");
     let input = supplied.and_then(|n| trace.supplied[n]["choice"].as_str()).map(str::trim).filter(|m| !m.is_empty()).map(String::from);
-    if let Some(n) = supplied.filter(|_| input.is_none()) {
-        if trace.supplied[n].get("accepted").is_none() {
-            trace.refuse(n, "the choice must be the material's name");
-        }
+    if let Some(n) = supplied.filter(|n| input.is_none() && trace.supplied[*n].get("accepted").is_none()) {
+        trace.refuse(n, "the choice must be the material's name");
     }
     let sources = [(input.clone(), "input", "the stock material input"), (over.clone(), "override", "the resources' override"), (specified.clone(), "pmi", "the part's PMI (part.material)")];
     let chosen = sources.iter().find(|(m, ..)| m.is_some());
@@ -1233,9 +1231,9 @@ fn material(plan: &mut Plan, library: &Value, trace: &mut Trace) -> Option<Strin
         .collect();
     if let (Some(m), false) = (&used, differing.is_empty()) {
         let text = format!("material conflict: {m} is used, from {from}, but {}: check which is right; the cutting data and grip check follow {m}", crate::plan::listed(&differing));
-        let detail = json!({"material": {"used": m, "input": input, "override": over, "specified": specified}});
+        // The plan's `material` records each source.
         if !trace.warnings.contains(&text) {
-            trace.warn("requirement.material.conflict", "part", text, detail);
+            trace.warn("requirement.material.conflict", "part", text, json!({}));
         }
     }
     plan.material = Some(json!({"specified": specified, "override": over, "input": input, "used": used, "source": source, "iso513": group}));
