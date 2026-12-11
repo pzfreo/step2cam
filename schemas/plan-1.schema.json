@@ -2720,6 +2720,20 @@
      },
      "description": "requirement.not_acted_on: the Specify answers (their keys) the warning names."
     },
+    "face_finish": {
+     "type": "object",
+     "description": "requirement.not_acted_on for a surface finish the PMI states on particular faces: the faces it is on, so the warning can say what cuts them once tools are chosen.",
+     "required": ["base", "finish", "holes", "hole_faces", "planes", "faces"],
+     "additionalProperties": false,
+     "properties": {
+      "base": {"type": "string", "description": "The warning's words before what cuts the faces."},
+      "finish": {"type": "string"},
+      "holes": {"type": "array", "description": "Holes all of whose faces carry the finish.", "items": {"type": "object", "required": ["id", "diameter"], "additionalProperties": false, "properties": {"id": {"type": "string"}, "diameter": {"type": ["number", "null"]}}}},
+      "hole_faces": {"type": "array", "description": "Faces of a hole whose other faces the note does not cover.", "items": {"type": "object", "required": ["face", "hole", "diameter"], "additionalProperties": false, "properties": {"face": {"type": "integer"}, "hole": {"type": "string"}, "diameter": {"type": ["number", "null"]}}}},
+      "planes": {"type": "array", "description": "Plane faces, by outward normal and centroid in model coordinates.", "items": {"type": "object", "required": ["face", "normal", "point"], "additionalProperties": false, "properties": {"face": {"type": "integer"}, "normal": {"type": ["array", "null"], "items": {"type": "number"}}, "point": {"type": ["array", "null"], "items": {"type": "number"}}}}},
+      "faces": {"type": "array", "description": "Other faces: neither a hole's nor a plane.", "items": {"type": "integer"}}
+     }
+    },
     "zero": {
      "enum": [
       "stock",

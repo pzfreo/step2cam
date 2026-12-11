@@ -1000,59 +1000,124 @@ fn fit_not_held(trace: &mut Trace, ream: &model::Ream, why: String) {
 
 /// Each face-specific finish the PMI states (`plan/requirements.rs face_finishes`) is still not
 /// checked; its warning now also says what cuts those surfaces in the plan as it will run: how
-/// its holes are finished, and which setup faces or finishes each plane as a flat, if any.
+/// each of its holes is finished, and which setup faces each plane, finishes it as a flat or
+/// finishes it as part of an outside wall, if any. Every face the note names is accounted for.
 /// The warning's words are replaced, not added to, so finishing again says it once.
 fn describe_face_finishes(plan: &Plan, library: &Value, trace: &mut Trace) {
     let ops: Vec<&Operation> = plan.setups.iter().flat_map(|s| &s.operations).collect();
     let tool = |op: &Operation| op.tool.clone().flatten();
+    let cutting = |kind: OpKind, f: &str| ops.iter().find(|o| o.cut.kind() == kind && tool(o).is_some() && o.cut.features().is_some_and(|fs| fs.iter().any(|x| x == f))).copied();
+    // How a hole's surfaces are finished: the last pass over its bore, and its counterbore.
+    let hole_how = |f: &str| -> String {
+        let bore = match (cutting(OpKind::Ream, f), cutting(OpKind::Thread, f), cutting(OpKind::Holes, f)) {
+            (Some(r), _, _) => format!("reamed with {}", tool(r).unwrap()),
+            (None, Some(t), _) => format!("threaded with {}", tool(t).unwrap()),
+            (None, None, Some(h)) => {
+                let name = tool(h).unwrap();
+                let drill = library["tools"].as_array().into_iter().flatten().any(|t| t["id"] == name.as_str() && t["type"] == "drill");
+                format!("{} with {name}", if drill { "drilled" } else { "bored" })
+            }
+            (None, None, None) => "not cut".into(),
+        };
+        match cutting(OpKind::Counterbore, f) {
+            Some(c) => format!("{bore} and counterbored with {}", tool(c).unwrap()),
+            None => bore,
+        }
+    };
+    let diameter = |h: &Value| -> String { h["diameter"].as_f64().map_or("—".into(), crate::plan::display_position) };
     for n in 0..trace.decisions.len() {
         let d = &trace.decisions[n];
         let Some(detail) = d.get("face_finish").filter(|_| d["outcome"] == "warning" && d.get("superseded_by").is_none()) else { continue };
         let base = detail["base"].as_str().unwrap_or_default().to_string();
         let mut done = vec![];
-        let holes: Vec<&str> = detail["holes"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
-        if !holes.is_empty() {
-            let cutting = |kind: OpKind, f: &str| ops.iter().find(|o| o.cut.kind() == kind && tool(o).is_some() && o.cut.features().is_some_and(|fs| fs.iter().any(|x| x == f))).copied();
-            let mut how: Vec<String> = holes.iter().map(|f| match (cutting(OpKind::Ream, f), cutting(OpKind::Holes, f)) {
-                (Some(r), _) => format!("reamed with {}", tool(r).unwrap()),
-                (None, Some(h)) => {
-                    let name = tool(h).unwrap();
-                    let drill = library["tools"].as_array().into_iter().flatten().any(|t| t["id"] == name.as_str() && t["type"] == "drill");
-                    format!("{} with {name}", if drill { "drilled" } else { "bored" })
+        // Holes grouped by how they are finished, in the order the note names them.
+        let holes: Vec<&Value> = detail["holes"].as_array().into_iter().flatten().collect();
+        let mut groups: Vec<(String, Vec<&Value>)> = vec![];
+        for h in &holes {
+            let how = hole_how(h["id"].as_str().unwrap_or_default());
+            match groups.iter_mut().find(|(g, _)| *g == how) {
+                Some((_, members)) => members.push(h),
+                None => groups.push((how, vec![h])),
+            }
+        }
+        if let [(how, members)] = groups.as_slice() {
+            done.push(format!("{} {how}", if members.len() == 1 { "the hole is" } else { "the holes are" }));
+        } else {
+            for (how, members) in &groups {
+                // Named by size: `the 2 ⌀4.4 holes and the ⌀3.3 hole are …`.
+                let mut sizes: Vec<(String, usize)> = vec![];
+                for h in members {
+                    let d = diameter(h);
+                    match sizes.iter_mut().find(|(s, _)| *s == d) {
+                        Some((_, k)) => *k += 1,
+                        None => sizes.push((d, 1)),
+                    }
                 }
-                (None, None) => "not cut".into(),
-            }).collect();
-            how.dedup();
-            let said = if how.len() == 1 { how.remove(0) } else { how.join(" or ") };
-            done.push(format!("{} {said}", if holes.len() == 1 { "the hole is" } else { "the holes are" }));
+                let named: Vec<String> = sizes.iter().map(|(d, k)| if *k == 1 { format!("the ⌀{d} hole") } else { format!("the {k} ⌀{d} holes") }).collect();
+                done.push(format!("{} {} {how}", crate::plan::listed(&named), if members.len() == 1 { "is" } else { "are" }));
+            }
+        }
+        for part in detail["hole_faces"].as_array().into_iter().flatten() {
+            let face = part["face"].as_u64().unwrap_or_default();
+            done.push(format!("face {face}'s hole is {}", hole_how(part["hole"].as_str().unwrap_or_default())));
         }
         for plane in detail["planes"].as_array().into_iter().flatten() {
             let face = plane["face"].as_u64().unwrap_or_default();
             let v = |key: &str| -> Option<[f64; 3]> { let a = plane[key].as_array()?; Some([a.first()?.as_f64()?, a.get(1)?.as_f64()?, a.get(2)?.as_f64()?]) };
-            let (Some(normal), Some(point)) = (v("normal"), v("point")) else { continue };
+            let (Some(normal), Some(point)) = (v("normal"), v("point")) else {
+                done.push(format!("face {face}'s position is not known, so what cuts it is not worked out"));
+                continue;
+            };
             let mut by = None;
             for setup in &plan.setups {
                 let (Some(rotation), Some(origin)) = (setup.rotation, setup.origin_model) else { continue };
                 let row = |i: usize, p: [f64; 3]| (0..3).map(|j| f64::from(rotation[i][j]) * p[j]).sum::<f64>();
-                if (row(2, normal) - 1.).abs() > 1e-6 { continue }
-                let z = row(2, [point[0] - origin[0], point[1] - origin[1], point[2] - origin[2]]);
-                let at = |level: f64| (level - z).abs() <= 0.01;
-                by = setup.operations.iter().filter(|o| tool(o).is_some()).find_map(|o| match &o.cut {
-                    Cut::Facing { floor_z } if at(*floor_z) => Some(format!("face {face} is faced in the {} setup", setup.id)),
-                    Cut::Flats { levels, .. } if levels.iter().any(|l| at(*l)) => Some(format!("face {face} is finished as a flat in the {} setup", setup.id)),
-                    _ => None,
-                });
+                let at_part = [point[0] - origin[0], point[1] - origin[1], point[2] - origin[2]];
+                let (x, y, z) = (row(0, at_part), row(1, at_part), row(2, at_part));
+                let up = row(2, normal);
+                let tooled = setup.operations.iter().filter(|o| tool(o).is_some());
+                by = if (up - 1.).abs() <= 1e-6 {
+                    let at = |level: f64| (level - z).abs() <= 0.01;
+                    tooled.into_iter().find_map(|o| match &o.cut {
+                        Cut::Facing { floor_z } if at(*floor_z) => Some(format!("face {face} is faced in the {} setup", setup.id)),
+                        Cut::Flats { levels, .. } if levels.iter().any(|l| at(*l)) => Some(format!("face {face} is finished as a flat in the {} setup", setup.id)),
+                        _ => None,
+                    })
+                } else if up.abs() <= 1e-6 {
+                    // A side face: on a straight run of an outside wall's outline, above its floor.
+                    tooled.into_iter().find_map(|o| match &o.cut {
+                        Cut::WallFinish(w) if z > w.floor_z && on_outline(&w.outer, (x, y)) => Some(format!("face {face} is finished with the outside wall in the {} setup", setup.id)),
+                        _ => None,
+                    })
+                } else {
+                    None
+                };
                 if by.is_some() { break }
             }
-            done.push(by.unwrap_or_else(|| format!("no facing or flat pass is planned on face {face}")));
+            done.push(by.unwrap_or_else(|| format!("no facing, flat or wall pass is planned on face {face}")));
         }
-        let says = format!("{base}: not checked; {}", done.join("; "));
+        for face in detail["faces"].as_array().into_iter().flatten().filter_map(Value::as_u64) {
+            done.push(format!("face {face} is not a hole or a plane, so what cuts it is not worked out"));
+        }
+        let says = if done.is_empty() { format!("{base}: not checked") } else { format!("{base}: not checked; {}", done.join("; ")) };
         let old = trace.decisions[n]["says"].as_str().unwrap_or_default().to_string();
         if let Some(w) = trace.warnings.iter_mut().find(|w| **w == old) {
             w.clone_from(&says);
         }
         trace.decisions[n]["says"] = json!(says);
     }
+}
+
+/// Whether a point lies on a straight segment of a closed outline (`[x, y, bulge]` vertices).
+fn on_outline(outer: &[crate::model::Vertex], (x, y): (f64, f64)) -> bool {
+    (0..outer.len()).any(|i| {
+        let (a, b) = (outer[i], outer[(i + 1) % outer.len()]);
+        if a[2].abs() > 1e-9 { return false }
+        let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
+        let length = dx * dx + dy * dy;
+        let t = if length > 0. { (((x - a[0]) * dx + (y - a[1]) * dy) / length).clamp(0., 1.) } else { 0. };
+        (x - a[0] - t * dx).hypot(y - a[1] - t * dy) <= 0.01
+    })
 }
 
 /// Resolve every opening first, then gate its mouth chamfer on the actual result.

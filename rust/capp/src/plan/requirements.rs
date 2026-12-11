@@ -145,7 +145,7 @@ fn facing_word(normal: &[f64]) -> String {
 }
 
 /// `0, 1 and 4`.
-fn listed(items: &[String]) -> String {
+pub(crate) fn listed(items: &[String]) -> String {
     match items {
         [] => String::new(),
         [one] => one.clone(),
@@ -169,13 +169,15 @@ pub(super) fn face_finishes(analysis: &Value, trace: &mut Trace) {
             continue;
         }
         let on = faces_of(item);
-        let Some(finish) = item["finish"].as_str().or(item["text"].as_str()).map(str::trim).filter(|f| !f.is_empty() && !on.is_empty()) else { continue };
+        let Some(finish) = item["finish"].as_str().or(item["text"].as_str()).map(|f| f.trim().trim_start_matches('√').trim()).filter(|f| !f.is_empty() && !on.is_empty()) else { continue };
+        let hole_features: Vec<&&Value> = features.iter().filter(|f| f["family"] == "holes" && !faces_of(f).is_empty()).collect();
+        let diameter = |h: &Value| h["record"]["diameter"].as_f64().map_or("—".into(), display_position);
         // Holes all of whose faces carry the finish; the faces left are named one by one.
-        let holes: Vec<&&Value> = features.iter().filter(|f| f["family"] == "holes" && !faces_of(f).is_empty() && faces_of(f).iter().all(|x| on.contains(x))).collect();
+        let holes: Vec<&&Value> = hole_features.iter().copied().filter(|f| faces_of(f).iter().all(|x| on.contains(x))).collect();
         let in_holes: HashSet<u64> = holes.iter().flat_map(|h| faces_of(h)).collect();
         let mut parts = vec![];
         if let Some(first) = holes.first() {
-            let d = first["record"]["diameter"].as_f64().map_or("—".into(), display_position);
+            let d = diameter(first);
             let same = holes.iter().all(|h| h["record"]["diameter"] == first["record"]["diameter"]);
             let what = match (holes.len(), same) {
                 (1, _) => format!("the ⌀{d} hole"),
@@ -186,16 +188,24 @@ pub(super) fn face_finishes(analysis: &Value, trace: &mut Trace) {
             faces.sort_unstable();
             parts.push(format!("{what} (face{} {})", if faces.len() == 1 { "" } else { "s" }, listed(&faces.iter().map(u64::to_string).collect::<Vec<_>>())));
         }
-        let mut planes = vec![];
-        let mut others = vec![];
+        let (mut planes, mut in_part, mut others) = (vec![], vec![], vec![]);
         for face in on.iter().filter(|x| !in_holes.contains(x)) {
             let record = analysis["faces"].as_array().and_then(|all| all.iter().find(|f| f["id"].as_u64() == Some(*face)));
+            // A face of a hole the note does not wholly cover.
+            if let Some(hole) = hole_features.iter().find(|h| faces_of(h).contains(face)) {
+                parts.push(format!("face {face} (part of the ⌀{} hole)", diameter(hole)));
+                in_part.push(json!({"face": face, "hole": hole["id"], "diameter": hole["record"]["diameter"]}));
+                continue;
+            }
             match record.filter(|f| f["kind"] == "plane") {
                 Some(f) => {
-                    let normal: Vec<f64> = f["plane"]["normal"].as_array().into_iter().flatten().filter_map(Value::as_f64).collect();
+                    // The outward normal and centroid, as every other planner path reads a face.
+                    let normal = if f["direction"].is_array() { &f["direction"] } else { &f["plane"]["normal"] };
+                    let point = if f["centroid"].is_array() { &f["centroid"] } else { &f["plane"]["point"] };
+                    let n: Vec<f64> = normal.as_array().into_iter().flatten().filter_map(Value::as_f64).collect();
                     let area = f["area"].as_f64().map_or(String::new(), |a| format!(", {} mm²", a.round()));
-                    parts.push(format!("face {face} ({} plane{area})", facing_word(&normal)));
-                    planes.push(json!({"face": face, "normal": f["plane"]["normal"], "point": f["plane"]["point"]}));
+                    parts.push(format!("face {face} ({} plane{area})", facing_word(&n)));
+                    planes.push(json!({"face": face, "normal": normal, "point": point}));
                 }
                 None => {
                     parts.push(format!("face {face}"));
@@ -205,10 +215,11 @@ pub(super) fn face_finishes(analysis: &Value, trace: &mut Trace) {
         }
         let base = format!("surface finish {finish} on {}", listed(&parts));
         let ids: Vec<&str> = holes.iter().filter_map(|h| h["id"].as_str()).collect();
-        let number = item["number"].as_u64().map_or(String::new(), |n| format!("#{n}"));
+        let named: Vec<Value> = holes.iter().map(|h| json!({"id": h["id"], "diameter": h["record"]["diameter"]})).collect();
+        let requirements: Vec<String> = item["number"].as_u64().map(|n| format!("pmi:#{n}")).into_iter().collect();
         trace.warn("requirement.not_acted_on", "part", format!("{base}: not checked"), json!({
-            "features": ids, "requirements": [format!("pmi:{number}")],
-            "face_finish": {"base": base, "finish": finish, "holes": ids, "planes": planes, "faces": others},
+            "features": ids, "requirements": requirements,
+            "face_finish": {"base": base, "finish": finish, "holes": named, "hole_faces": in_part, "planes": planes, "faces": others},
         }));
     }
 }
