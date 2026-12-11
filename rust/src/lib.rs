@@ -230,8 +230,8 @@ fn simulate_all(plan: &mut Plan, library: &Value, programs: &mut Vec<Value>, log
 // Replace the planner's pending record in place, preserving operation because IDs.
 // The existing warnings list also feeds the manifest/setup-sheet consumers.
 fn measured_grip(plan: &mut Plan, setup: usize, cuts: &[simulate::MeasuredCut]) {
-    let material = plan.material.as_ref().and_then(|m| m["used"].as_str()).unwrap_or("").to_lowercase();
-    if !material.contains("aluminium") && !material.contains("aluminum") { return; }
+    let material = plan.material.as_ref().and_then(|m| m["used"].as_str()).unwrap_or("");
+    if !capp::grip_force::grip_reference(material) { return; }
     let Some(capacity) = plan.setups[setup].clamping.as_ref()
         .and_then(|c| c["force_check"]["allowable_cutting_force_n"].as_f64()) else { return; };
     let rule = capp::trace::cite("machine.grip_vs_cut");

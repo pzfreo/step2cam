@@ -1173,10 +1173,10 @@ async function buildPlan(m) {
     host.prepend(block);
   }
   const material = plan.material || {};
-  const from = { input: "your stock material", override: "the tool library's override", pmi: "the part's PMI" }[material.source]
+  const from = { input: "the stock material input", override: "the tool library's override", pmi: "the part's PMI" }[material.source]
     || (material.override ? "the tool library's override" : material.specified ? "the part's PMI" : null);
   const materialLabel = `${material.used ? `${escapeHtml(material.used)} (from ${escapeHtml(from || "plan")})` : "material not given"}${material.iso513 ? ` · ISO 513 ${escapeHtml(material.iso513)}` : material.used ? " · no ISO 513 group" : ""}`;
-  const materialWhy = (plan.decisions || []).filter((d) => /^requirement\.material\.(group|conflict)@/.test(d.rule)).map((d) => d.id);
+  const materialWhy = (plan.decisions || []).filter((d) => /^requirement\.material\.(group|conflict)@/.test(d.rule) && !d.superseded_by).map((d) => d.id);
   const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
   fact(`${plural(plan.setups.length, "setup")} · ${plural(m.operations.size, "operation")} · ${plural(plan.skipped.length, "feature")} not cut · ${plural(plan.warnings.length, "warning")}`);
   m.planView = { rules, decisions, cards: new Map(), selected: null };
@@ -1890,7 +1890,8 @@ for (const button of document.querySelectorAll("[data-machine]")) {
 // The stock material: used over the part's PMI, so a change plans the open part again.
 $("stock-material").addEventListener("change", () => {
   count("stock-material");
-  if (openPart) run(openPart.name, openPart.bytes.slice(0));
+  // The same part again, keeping any workholding chosen for it.
+  if (openPart) run(openPart.name, openPart.bytes.slice(0), undefined, openPart.workholding);
 });
 
 // Progress belongs to the current request; the worker can still be finishing an older one.
@@ -1960,7 +1961,10 @@ function showProgress(p) {
 function run(name, bytes, own, workholding) {
   const id = ++job;
   invalidatePosts();
-  openPart = own === undefined ? { ...openPart, bytes: bytes.slice(0) } : { name, bytes: bytes.slice(0), own };
+  // The stock material belongs to a part: opening another clears what was entered for the last.
+  // What is entered before the first part opens is kept for it.
+  if (own !== undefined && openPart && $("stock-material")) $("stock-material").value = "";
+  openPart = own === undefined ? { ...openPart, bytes: bytes.slice(0), workholding } : { name, bytes: bytes.slice(0), own, workholding };
   clearInterval(busyTimer);
   busyStarted = performance.now();
   busyFeatures = busySetups = busyOption = null;

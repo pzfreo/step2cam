@@ -50,8 +50,7 @@ pub(crate) fn check(plan: &mut Plan, library: &Value, trace: &mut Trace) {
     let mc = rule["mc"].as_f64().unwrap();
     let quantum = rule["facing_depth_quantum_mm"].as_f64().unwrap();
     let material = plan.material.as_ref().and_then(|m| m["used"].as_str()).unwrap_or("");
-    let material_lower = material.to_lowercase();
-    let aluminium = material_lower.contains("aluminium") || material_lower.contains("aluminum");
+    let aluminium = grip_reference(material);
     for setup in &mut plan.setups {
         if !setup.clamping.as_ref().is_some_and(Value::is_object) { continue; }
         let Some(clamp) = vise["clamp_force_n"].as_f64().filter(|_| vise["_sources"]["clamp_force"]["url"].is_string()) else {
@@ -155,6 +154,13 @@ pub(crate) fn check(plan: &mut Plan, library: &Value, trace: &mut Trace) {
             if let Cut::Facing { floor_z } = op.cut { top = top.min(floor_z); }
         }
     }
+}
+
+/// Whether the grip check has a steel-jaw friction and cutting-force reference for this material:
+/// aluminium only, for now.
+pub fn grip_reference(material: &str) -> bool {
+    let lower = material.to_lowercase();
+    lower.contains("aluminium") || lower.contains("aluminum")
 }
 
 #[cfg(test)]

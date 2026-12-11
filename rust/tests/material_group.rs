@@ -122,7 +122,7 @@ fn the_stock_material_the_user_states_is_used_and_a_differing_pmi_is_warned_of()
     assert_eq!(said["says"], "PA66, from the stock material input, is ISO 513 group N (by the word \"pa66\")");
     assert_eq!(said["source"], "user");
     assert_eq!(plan["supplied_decisions"][0]["accepted"], true);
-    assert_eq!(conflicts(&plan), ["material conflict: PA66 is used, from the stock material input, but the part's PMI (part.material) says PA6T: check which is right; the cutting data and grip check follow PA66"]);
+    assert_eq!(conflicts(&plan), ["material conflict: PA66 is used, from the stock material input, but the part's PMI (part.material) says PA6T: check which is right; cutting data for ISO 513 group N are used, and the grip is not checked against the cut (no reference for it)"]);
     let validator = jsonschema::validator_for(&read("schemas/plan-1.schema.json")).unwrap();
     assert!(validator.is_valid(&plan), "{:?}", validator.iter_errors(&plan).map(|e| e.to_string()).collect::<Vec<_>>());
 }
@@ -133,7 +133,7 @@ fn every_source_that_disagrees_is_named_once() {
     library["overrides"] = json!({"material": "Aluminium 2024"});
     let plan = finished(&plate(Some("PA6T")), &library);
     assert_eq!(plan["material"]["source"], "input");
-    assert_eq!(conflicts(&plan), ["material conflict: PA66 is used, from the stock material input, but the resources' override says Aluminium 2024 and the part's PMI (part.material) says PA6T: check which is right; the cutting data and grip check follow PA66"]);
+    assert_eq!(conflicts(&plan), ["material conflict: PA66 is used, from the stock material input, but the resources' override says Aluminium 2024 and the part's PMI (part.material) says PA6T: check which is right; cutting data for ISO 513 group N are used, and the grip is not checked against the cut (no reference for it)"]);
     // Finishing again does not repeat it.
     let mut again = plan.clone();
     capp::finish(&mut again, &library, &[]).unwrap();
@@ -146,7 +146,7 @@ fn an_override_that_differs_from_the_pmi_is_warned_of_too() {
     library["overrides"] = json!({"material": "Steel EN8"});
     let plan = finished(&plate(Some("Aluminium 6082-T6")), &library);
     assert_eq!(plan["material"]["source"], "override");
-    assert_eq!(conflicts(&plan), ["material conflict: Steel EN8 is used, from the resources' override, but the part's PMI (part.material) says Aluminium 6082-T6: check which is right; the cutting data and grip check follow Steel EN8"]);
+    assert_eq!(conflicts(&plan), ["material conflict: Steel EN8 is used, from the resources' override, but the part's PMI (part.material) says Aluminium 6082-T6: check which is right; cutting data for ISO 513 group P are used, and the grip is not checked against the cut (no reference for it)"]);
 }
 
 #[test]
@@ -166,4 +166,32 @@ fn a_stock_material_that_is_not_a_name_is_refused() {
     assert_eq!(plan["material"]["source"], "pmi");
     assert_eq!(plan["supplied_decisions"][0]["accepted"], false);
     assert_eq!(plan["supplied_decisions"][0]["refusal_reason"], "the choice must be the material's name");
+}
+
+#[test]
+fn the_conflict_says_what_follows_from_the_material() {
+    // Aluminium: the grip is checked. A name in no group: the tools' own data.
+    let plan = finished(&plate(Some("PA66")), &stated(&library(), json!("Aluminium 2024-T3")));
+    assert!(conflicts(&plan)[0].ends_with("check which is right; cutting data for ISO 513 group N are used, and the grip is checked against the cut for it"), "{:?}", conflicts(&plan));
+    let plan = finished(&plate(Some("PA66")), &stated(&library(), json!("Unobtainium")));
+    assert!(conflicts(&plan)[0].ends_with("check which is right; the tools' own cutting data are used (it is in no ISO 513 group), and the grip is not checked against the cut (no reference for it)"), "{:?}", conflicts(&plan));
+}
+
+#[test]
+fn finishing_again_replaces_the_material_decision() {
+    let library = stated(&library(), json!("PA66"));
+    let mut plan = finished(&plate(Some("PA6T")), &library);
+    capp::finish(&mut plan, &library, &[]).unwrap();
+    let current: Vec<&Value> = plan["decisions"].as_array().unwrap().iter().filter(|d| d["rule"] == "requirement.material.group@2" && d.get("superseded_by").is_none()).collect();
+    assert_eq!(current.len(), 1);
+    assert_eq!(current[0]["source"], "user");
+}
+
+#[test]
+fn a_stock_material_for_an_operation_is_not_taken_as_the_part_s() {
+    let mut library = library();
+    library["decisions"] = json!([{"rule": "requirement.material.group", "subject": "part", "operation": "top-1-facing", "choice": "PA66", "source": "user", "reason": "misplaced"}]);
+    let plan = finished(&plate(Some("PA6T")), &library);
+    assert_eq!(plan["material"]["used"], "PA6T");
+    assert_eq!(plan["supplied_decisions"][0]["accepted"], false);
 }
