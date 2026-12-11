@@ -1973,7 +1973,7 @@ function run(name, bytes, own, workholding) {
   $("busy").hidden = false;
   $("start").hidden = true;
   showBanner("");
-  const material = $("stock-material").value.trim() || undefined;
+  const material = String($("stock-material")?.value ?? "").trim() || undefined;
   worker.postMessage({ id, name, bytes, workholding, material, library: { machine: machine.machine, file: machine.file } }, [bytes]);
 }
 
