@@ -71,6 +71,12 @@ impl Trace {
         self.supplied[n]["refusal_reason"] = json!(reason);
         self.supplied[n]["decision"] = json!(id);
     }
+    /// Refused, where a decision already warns why: it is recorded against that one.
+    pub(crate) fn refuse_as(&mut self, n: usize, reason: &str, decision: &str) {
+        self.supplied[n]["accepted"] = json!(false);
+        self.supplied[n]["refusal_reason"] = json!(reason);
+        self.supplied[n]["decision"] = json!(decision);
+    }
     pub(crate) fn refuse_unused(&mut self) {
         for n in 0..self.supplied.len() {
             if self.supplied[n].get("accepted").is_none() {

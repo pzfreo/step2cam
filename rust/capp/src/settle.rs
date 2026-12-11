@@ -1207,11 +1207,13 @@ fn stated_stock(trace: &mut Trace) {
         return trace.refuse(n, "the choice must be {\"size_mm\": [three sizes in mm]}");
     }
     let used = trace.decisions.iter().rev().find(|d| d["rule"] == cited.as_str() && d["chosen"]["kind"] == "stated").and_then(|d| d["id"].as_str()).map(String::from);
-    let unfit = trace.decisions.iter().any(|d| d["rule"] == cited.as_str() && d["chosen"]["stated_mm"].is_array());
-    match used {
-        Some(id) => trace.accept(n, &id),
-        None if unfit => trace.refuse(n, "it does not hold the part with its margins"),
-        None => trace.refuse(n, "the part was planned without it; stock is chosen when the part is planned"),
+    // The planner's own warning says why it was not used; no second one is needed.
+    let unfit = trace.decisions.iter().rev().find(|d| d["rule"] == cited.as_str() && d["chosen"]["stated_mm"].is_array())
+        .map(|d| (d["id"].as_str().unwrap_or_default().to_string(), d["chosen"]["why"].as_str().unwrap_or("it does not hold the part with its margins").to_string()));
+    match (used, unfit) {
+        (Some(id), _) => trace.accept(n, &id),
+        (None, Some((id, why))) => trace.refuse_as(n, &why, &id),
+        (None, None) => trace.refuse(n, "the part was planned without it; stock is chosen when the part is planned"),
     }
 }
 

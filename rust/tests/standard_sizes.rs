@@ -243,7 +243,7 @@ fn stated_stock_that_holds_the_part_is_used_whichever_way_round_it_is_given() {
     // The top margin is kept: the extra thickness is below the part.
     assert_close(number(&first["stock"]["max"][2]) - number(&first["stock"]["min"][2]), 20.);
     let decision = list(&p["decisions"]).iter().find(|d| d["rule"] == "setup.standard_sizes@2" && d["chosen"]["kind"] == "stated").unwrap().clone();
-    assert_eq!(decision["says"], "the stated stock, 20 × 110 × 70 mm, holds the part with its margins (the part with its margins needs 104 × 64 × 11 mm): extra thickness below the part, extra across it split equally between sides");
+    assert_eq!(decision["says"], "the stated stock, 20 × 110 × 70 mm, holds the part with its margins, which needs 104 × 64 × 11 mm: extra thickness below the part, extra across it split equally between sides");
     assert_eq!(decision["source"], "user");
     assert_eq!(p["supplied_decisions"][0]["accepted"], true);
     assert_eq!(p["supplied_decisions"][0]["decision"], decision["id"]);
@@ -255,9 +255,14 @@ fn stated_stock_that_holds_the_part_is_used_whichever_way_round_it_is_given() {
 fn stated_stock_too_small_for_the_part_and_its_margins_is_not_used() {
     let (p, _) = plate_with_stock(json!({"size_mm": [100, 60, 10]}));
     assert_eq!(p["setups"][0]["stock_size"]["kind"], "standard");
-    assert!(warnings(&p).contains(&"the stated stock, 100 × 60 × 10 mm, does not hold the part with its margins (the part with its margins needs 104 × 64 × 11 mm): it is not used"), "{:#?}", warnings(&p));
+    assert!(warnings(&p).contains(&"the stated stock, 100 × 60 × 10 mm, is not used: it does not hold the part with its margins, which needs 104 × 64 × 11 mm"), "{:#?}", warnings(&p));
     assert_eq!(p["supplied_decisions"][0]["accepted"], false);
-    assert_eq!(p["supplied_decisions"][0]["refusal_reason"], "it does not hold the part with its margins");
+    assert_eq!(p["supplied_decisions"][0]["refusal_reason"], "it does not hold the part with its margins, which needs 104 × 64 × 11 mm");
+    // The planner's warning says why: no second, generic refusal warning.
+    assert!(!warnings(&p).iter().any(|w| w.starts_with("supplied setup.standard_sizes")), "{:#?}", warnings(&p));
+    let mut again = p.clone();
+    capp::finish(&mut again, &fixture("../../demo/tools.json"), &[]).unwrap();
+    assert_eq!(warnings(&again).iter().filter(|w| w.contains("stated stock")).count(), 1);
 }
 
 #[test]
@@ -279,4 +284,30 @@ fn stated_stock_is_fitted_in_the_roughing_frame() {
     // Without it, a standard bar.
     let p = capp::plan::plan(&a, Some(&m), &Default::default()).unwrap();
     assert_eq!(p["setups"][0]["stock_size"]["kind"], "standard");
+}
+
+#[test]
+fn stated_stock_wider_than_the_vise_opens_is_not_used() {
+    // The vise opens to 150 mm: 200 × 160 × 20 holds the plate only with 160 across its grip.
+    let (p, _) = plate_with_stock(json!({"size_mm": [200, 160, 20]}));
+    assert_eq!(p["setups"][0]["stock_size"]["kind"], "standard");
+    assert!(warnings(&p).contains(&"the stated stock, 200 × 160 × 20 mm, is not used: laid any way round that holds the part, it is wider than the vise opens (150 mm)"), "{:#?}", warnings(&p));
+    assert_eq!(p["supplied_decisions"][0]["accepted"], false);
+    // Laid another way round, it goes in: 20 thick, 160 along the jaws, 70 across.
+    let (p, _) = plate_with_stock(json!({"size_mm": [160, 70, 20]}));
+    assert_eq!(p["setups"][0]["stock_size"]["in_frame_mm"], json!([160., 70., 20.]));
+}
+
+#[test]
+fn flip_and_face_does_not_swap_stated_stock_for_a_bar() {
+    // 12 mm holds the plate (11 mm with its top margin) but not flip-and-face's sacrificial
+    // bottom stock: that option is unavailable, and the ordinary plan uses the stated stock.
+    let mut tools = fixture("../../demo/tools.json");
+    tools["decisions"] = json!([{"rule": "setup.standard_sizes", "subject": "part", "choice": {"size_mm": [110, 70, 12]}, "source": "user", "reason": "the bar on the bench"}]);
+    let out = step2cam::process(&fixture("plate.analysis.json"), &fixture("plate.mesh.json"), &tools).unwrap();
+    let plan = &out["plan"];
+    assert_eq!(plan["setups"][0]["stock_size"]["kind"], "stated");
+    assert_eq!(plan["supplied_decisions"][0]["accepted"], true);
+    let says: Vec<&str> = list(&plan["decisions"]).iter().filter(|d| d["rule"].as_str().unwrap().starts_with("setup.flip_face@")).filter_map(|d| d["says"].as_str()).collect();
+    assert!(says.iter().any(|s| s.contains("the stated stock, 110 × 70 × 12 mm, cannot be used for it: with the") && s.contains("mm of sacrificial bottom stock to grip, it does not hold the part with its margins")), "{says:#?}");
 }

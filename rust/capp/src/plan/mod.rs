@@ -105,26 +105,33 @@ impl Default for Options {
 }
 
 /// The stated stock's sides in the roughing frame (across, across, thickness), when it holds
-/// `size` (the part with its margins, in that frame): of the ways round that hold it, the one
-/// with the least extra thickness, then the least extra on either side.
-pub(crate) fn stated_fit(size: [f64; 3], stated: [f64; 3]) -> Option<[f64; 3]> {
+/// `size` (the part with its margins, in that frame) and, given the vise's opening `limit`, fits
+/// it across the part's narrower side, as a bar must: of the ways round that do, the one with the
+/// least extra thickness, then the least extra on either side. Otherwise why it is not used.
+pub(crate) fn stated_fit(size: [f64; 3], stated: [f64; 3], limit: Option<f64>) -> Result<[f64; 3], String> {
     const ORDERS: [[usize; 3]; 6] = [[0, 1, 2], [1, 0, 2], [0, 2, 1], [2, 0, 1], [1, 2, 0], [2, 1, 0]];
+    let width = usize::from(size[0] > size[1]);
     let extra = |t: &[f64; 3]| ((t[2] - size[2]), (t[0] - size[0]).max(t[1] - size[1]));
-    ORDERS.iter().map(|o| [stated[o[0]], stated[o[1]], stated[o[2]]])
-        .filter(|t| (0..3).all(|i| t[i] >= size[i] - 1e-9))
+    let holding: Vec<[f64; 3]> = ORDERS.iter().map(|o| [stated[o[0]], stated[o[1]], stated[o[2]]])
+        .filter(|t| (0..3).all(|i| t[i] >= size[i] - 1e-9)).collect();
+    if holding.is_empty() {
+        return Err(format!("it does not hold the part with its margins, which needs {} mm", sides(size)));
+    }
+    holding.iter().copied().filter(|t| limit.is_none_or(|max| t[width] <= max + 1e-9))
         .min_by(|a, b| { let (x, y) = (extra(a), extra(b)); x.0.total_cmp(&y.0).then(x.1.total_cmp(&y.1)) })
+        .ok_or_else(|| format!("laid any way round that holds the part, it is wider than the vise opens ({} mm)", display_position(limit.unwrap_or_default())))
 }
 
 /// The stock's thickness along the tool axis for a roughing-frame `size`: the stated stock's when
 /// it holds it, else the standard bar's, else the size itself.
 pub(crate) fn stock_thickness(size: [f64; 3], options: &Options) -> f64 {
-    options.stock.and_then(|s| stated_fit(size, s)).map(|t| t[2])
+    options.stock.and_then(|s| stated_fit(size, s, options.stock_width_limit).ok()).map(|t| t[2])
         .or_else(|| standard_bar(size, options.stock_width_limit).map(|bar| bar[0]))
         .unwrap_or(size[2])
 }
 
 /// `100 × 60 × 20`.
-fn sides(s: [f64; 3]) -> String {
+pub(crate) fn sides(s: [f64; 3]) -> String {
     s.map(display_position).join(" × ")
 }
 
@@ -290,7 +297,8 @@ pub fn build(analysis: &Value, mesh: Option<&Value>, options: &Options) -> Resul
     let length = 1 - width;
     let bars = &crate::rules::standard_sizes()["flat_bar"];
     // The stock the user states, when it holds the part with its margins; else a standard bar.
-    let stated = options.stock.and_then(|s| stated_fit(size, s));
+    let fit = options.stock.map(|s| stated_fit(size, s, options.stock_width_limit));
+    let stated = fit.clone().and_then(Result::ok);
     let chosen_bar = if stated.is_some() { None } else { standard_bar(size, options.stock_width_limit) };
     let target = stated.or_else(|| chosen_bar.map(|bar| {
         let mut target = size;
@@ -354,12 +362,10 @@ pub fn build(analysis: &Value, mesh: Option<&Value>, options: &Options) -> Resul
     let mut by_setup: HashMap<&'static str, Vec<Hole>> = HashMap::new();
     let mut slots: HashMap<&'static str, Vec<model::Cut>> = HashMap::new();
     let mut trace = Trace::default();
-    if let Some(given) = options.stock {
-        let needs = format!("the part with its margins needs {} mm", sides(size));
-        if stated.is_some() {
-            trace.decide("setup.standard_sizes", rough_from, "chosen", &format!("the stated stock, {} mm, holds the part with its margins ({needs}): extra thickness below the part, extra across it split equally between sides", sides(given)), json!({"chosen":stock_size}));
-        } else {
-            trace.warn("setup.standard_sizes", rough_from, format!("the stated stock, {} mm, does not hold the part with its margins ({needs}): it is not used", sides(given)), json!({"chosen":{"stated_mm":given}}));
+    if let (Some(given), Some(fit)) = (options.stock, &fit) {
+        match fit {
+            Ok(_) => { trace.decide("setup.standard_sizes", rough_from, "chosen", &format!("the stated stock, {} mm, holds the part with its margins, which needs {} mm: extra thickness below the part, extra across it split equally between sides", sides(given), sides(size)), json!({"chosen":stock_size})); }
+            Err(why) => { trace.warn("setup.standard_sizes", rough_from, format!("the stated stock, {} mm, is not used: {why}", sides(given)), json!({"chosen":{"stated_mm":given, "why":why}})); }
         }
     }
     if stated.is_some() {

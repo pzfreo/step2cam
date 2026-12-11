@@ -263,10 +263,12 @@ computed size and warn. Later setups record remaining material, not purchased ba
 Stock the user states takes the place of the bar (#182): a supplied decision
 `{"rule":"setup.standard_sizes","subject":"part","choice":{"size_mm":[110,70,20]},"source":"user","reason":"…"}`
 (the page's **Stock size** box writes it), three sizes in mm in any order. It is used when it
-holds the part with its margins, laid the way round with the least extra thickness, then
-the least extra across, and allocated as a bar is; `stock_size` is then `{"kind": "stated",
-"size_mm", "requested_mm", "in_frame_mm"}`. Stock that does not hold the part with its margins
-is not used: a warning says what is needed, and the supplied choice is refused.
+holds the part with its margins and, with a dimensioned vise, fits its opening across the
+part's narrower side, laid the way round with the least extra thickness, then the least extra
+across, and allocated as a bar is; `stock_size` is then `{"kind": "stated", "size_mm",
+"requested_mm", "in_frame_mm"}`. Stock that does not is not used: the warning says why, and
+the supplied choice is refused against that warning. Flip-and-face is unavailable when the
+stated stock cannot also hold its sacrificial bottom stock, so it never swaps in a bar.
 Plan `stock_size` and clamping `parallels_size` record provenance; the setup sheet
 says “the stock you stated” for stated stock, adds “standard size, not checked against your shop” only to standard sizes;
 computed fallbacks say “not a standard size”.

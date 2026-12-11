@@ -584,6 +584,13 @@ pub fn build(analysis: &Value, mesh: &Value, resources: &Value) -> Result<Plan, 
             None if vise["parallels_height_mm"].is_number() => return Err(bottom_stock(hi[2]-lo[2], defaults.top_stock, vise["parallels_height_mm"].as_f64(), jaw).err().unwrap_or_else(|| "parallels prescribe less than the minimum Op 1 grip".into())),
             None => return Err("no available parallels height satisfies Op 1 grip limits with standard stock".into()),
         };
+        // Stock the user states must hold the sacrificial bottom stock too; a bar would not be theirs.
+        if let Some(given) = defaults.stock {
+            let size = [hi[0]-lo[0]+2.*defaults.margin, hi[1]-lo[1]+2.*defaults.margin, hi[2]-lo[2]+defaults.top_stock+b];
+            if let Err(why) = crate::plan::stated_fit(size, given, defaults.stock_width_limit) {
+                return Err(format!("the stated stock, {} mm, cannot be used for it: with the {} mm of sacrificial bottom stock to grip, {why}", crate::plan::sides(given), crate::plan::display_position(b)));
+            }
+        }
         let seat = stated(seating(&turned, lo, hi, vise)?, &main);
         let axis = seat["axis"].as_u64().unwrap() as usize;
         if hi[axis] - lo[axis] > vise["max_jaw_opening_mm"].as_f64().unwrap() {
