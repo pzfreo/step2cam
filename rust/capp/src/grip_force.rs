@@ -26,7 +26,7 @@ pub fn milling_force(ap: f64, ae: f64, diameter: f64, feed: f64, rpm: f64, flute
 
 // Only plan-known engagements are estimated here. Stock-aware runtime operations
 // are recorded as not checked before this helper is called.
-fn engagement(op: &Operation, top: f64, diameter: f64, step: f64, over: f64, allowance: f64) -> (f64, f64) {
+pub(crate) fn engagement(op: &Operation, top: f64, diameter: f64, step: f64, over: f64, allowance: f64) -> (f64, f64) {
     match &op.cut {
         Cut::Facing { floor_z } => ((top-floor_z).max(0.).min(step), over.min(diameter)),
         Cut::Flats { floor_z, .. } => ((top-floor_z).max(0.).min(step), over.min(diameter)),

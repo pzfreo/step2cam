@@ -588,6 +588,11 @@
          "const": true,
          "description": "The spindle speed was capped at the machine's top speed, the feeds scaled to match."
         },
+        "calculated": {
+         "type": "array",
+         "items": {"enum": ["spindle_rpm", "feed_mm_min"]},
+         "description": "The values calculated from the tool's stated cutting speed and feed (tool.cutting_data.calculated)."
+        },
         "peck_mm": {
          "type": [
           "number",
@@ -729,6 +734,11 @@
         "capped": {
          "const": true,
          "description": "The spindle speed was capped at the machine's top speed, the feeds scaled to match."
+        },
+        "calculated": {
+         "type": "array",
+         "items": {"enum": ["spindle_rpm", "feed_mm_min"]},
+         "description": "The values calculated from the tool's stated cutting speed and feed (tool.cutting_data.calculated)."
         },
         "peck_mm": {
          "type": [
@@ -873,6 +883,11 @@
         "capped": {
          "const": true,
          "description": "The spindle speed was capped at the machine's top speed, the feeds scaled to match."
+        },
+        "calculated": {
+         "type": "array",
+         "items": {"enum": ["spindle_rpm", "feed_mm_min"]},
+         "description": "The values calculated from the tool's stated cutting speed and feed (tool.cutting_data.calculated)."
         },
         "peck_mm": {
          "type": [
@@ -1032,6 +1047,11 @@
         "capped": {
          "const": true,
          "description": "The spindle speed was capped at the machine's top speed, the feeds scaled to match."
+        },
+        "calculated": {
+         "type": "array",
+         "items": {"enum": ["spindle_rpm", "feed_mm_min"]},
+         "description": "The values calculated from the tool's stated cutting speed and feed (tool.cutting_data.calculated)."
         },
         "peck_mm": {
          "type": [
@@ -1206,6 +1226,11 @@
          "const": true,
          "description": "The spindle speed was capped at the machine's top speed, the feeds scaled to match."
         },
+        "calculated": {
+         "type": "array",
+         "items": {"enum": ["spindle_rpm", "feed_mm_min"]},
+         "description": "The values calculated from the tool's stated cutting speed and feed (tool.cutting_data.calculated)."
+        },
         "peck_mm": {
          "type": [
           "number",
@@ -1349,6 +1374,11 @@
         "capped": {
          "const": true,
          "description": "The spindle speed was capped at the machine's top speed, the feeds scaled to match."
+        },
+        "calculated": {
+         "type": "array",
+         "items": {"enum": ["spindle_rpm", "feed_mm_min"]},
+         "description": "The values calculated from the tool's stated cutting speed and feed (tool.cutting_data.calculated)."
         },
         "peck_mm": {
          "type": [
@@ -1521,6 +1551,11 @@
          "const": true,
          "description": "The spindle speed was capped at the machine's top speed, the feeds scaled to match."
         },
+        "calculated": {
+         "type": "array",
+         "items": {"enum": ["spindle_rpm", "feed_mm_min"]},
+         "description": "The values calculated from the tool's stated cutting speed and feed (tool.cutting_data.calculated)."
+        },
         "peck_mm": {
          "type": [
           "number",
@@ -1681,6 +1716,11 @@
         "capped": {
          "const": true,
          "description": "The spindle speed was capped at the machine's top speed, the feeds scaled to match."
+        },
+        "calculated": {
+         "type": "array",
+         "items": {"enum": ["spindle_rpm", "feed_mm_min"]},
+         "description": "The values calculated from the tool's stated cutting speed and feed (tool.cutting_data.calculated)."
         },
         "peck_mm": {
          "type": [
@@ -1860,6 +1900,11 @@
          "const": true,
          "description": "The spindle speed was capped at the machine's top speed, the feeds scaled to match."
         },
+        "calculated": {
+         "type": "array",
+         "items": {"enum": ["spindle_rpm", "feed_mm_min"]},
+         "description": "The values calculated from the tool's stated cutting speed and feed (tool.cutting_data.calculated)."
+        },
         "peck_mm": {
          "type": [
           "number",
@@ -2035,6 +2080,11 @@
          "const": true,
          "description": "The spindle speed was capped at the machine's top speed, the feeds scaled to match."
         },
+        "calculated": {
+         "type": "array",
+         "items": {"enum": ["spindle_rpm", "feed_mm_min"]},
+         "description": "The values calculated from the tool's stated cutting speed and feed (tool.cutting_data.calculated)."
+        },
         "peck_mm": {
          "type": [
           "number",
@@ -2179,6 +2229,11 @@
         "capped": {
          "const": true,
          "description": "The spindle speed was capped at the machine's top speed, the feeds scaled to match."
+        },
+        "calculated": {
+         "type": "array",
+         "items": {"enum": ["spindle_rpm", "feed_mm_min"]},
+         "description": "The values calculated from the tool's stated cutting speed and feed (tool.cutting_data.calculated)."
         },
         "peck_mm": {
          "type": [
@@ -2341,6 +2396,11 @@
          "const": true,
          "description": "The spindle speed was capped at the machine's top speed, the feeds scaled to match."
         },
+        "calculated": {
+         "type": "array",
+         "items": {"enum": ["spindle_rpm", "feed_mm_min"]},
+         "description": "The values calculated from the tool's stated cutting speed and feed (tool.cutting_data.calculated)."
+        },
         "peck_mm": {
          "type": [
           "number",
@@ -2476,6 +2536,11 @@
         "capped": {
          "const": true,
          "description": "The spindle speed was capped at the machine's top speed, the feeds scaled to match."
+        },
+        "calculated": {
+         "type": "array",
+         "items": {"enum": ["spindle_rpm", "feed_mm_min"]},
+         "description": "The values calculated from the tool's stated cutting speed and feed (tool.cutting_data.calculated)."
         },
         "peck_mm": {
          "type": [
