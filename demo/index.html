@@ -57,6 +57,12 @@
         <option value="PA66"><option value="PA6T"><option value="PEEK">
       </datalist>
     </div>
+    <div class="views stock-material" role="group" aria-label="Stock size">
+      <label for="stock-size">Stock size</label>
+      <!-- Three sizes in mm, any order. Left empty, a standard flat bar is chosen. -->
+      <input id="stock-size" placeholder="e.g. 110 × 70 × 20 mm" autocomplete="off"
+        title="The stock's three sizes in mm, in any order, separated by spaces, x or ×; a comma between digits is a decimal point. It is used when it holds the part with its margins; if not, the plan says what it needs.">
+    </div>
     <label class="open">Open STEP file<input id="file" type="file" accept=".step,.stp,.STEP,.STP"></label>
     <details id="desktop-menu" class="desktop-only">
       <summary aria-label="Page menu">☰ Menu</summary>

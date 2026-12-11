@@ -8,7 +8,9 @@ The plan says **what** to cut, independent of tools and machine.
 
 - **Stock**: the part's box plus minimum `margin` (2 mm) around the sides, `top_stock` (1 mm) above
   and `bottom_stock` (0) below (`capp::plan::Options`), rounded up to a cited standard flat bar
-  and whole-mm sawn length. A catalog miss keeps the computed size and warns.
+  and whole-mm sawn length. A catalog miss keeps the computed size and warns. Stock the user
+  states (`Options::stock`, from a supplied `setup.standard_sizes` decision) is used in place
+  of the bar when it holds the part with its margins (`stock_size.kind` `stated`).
 - **Setups**: one per direction a hole must be entered from (`top`, `bottom`, `front`,
   `back`, `left`, `right`). Each setup turns its tool down −Z. The final process output
   records `zero.xy` and `zero.z`: pickup description, feature ids, earlier finishing setup

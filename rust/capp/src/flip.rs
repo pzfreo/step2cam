@@ -14,7 +14,7 @@ const DIRECTION_RULE: &str = "setup.direction";
 /// worth stating; the top is what plans have always used.
 pub(crate) fn ordinary_options(analysis: &Value, mesh: &Value, resources: &Value) -> Result<(Options, Option<(String, Value)>), String> {
     let _ = mesh;
-    let base = Options { stock_width_limit: crate::machines::dimensioned_vise(resources).and_then(|v| v["max_jaw_opening_mm"].as_f64()), ..Options::default() };
+    let base = Options { stock_width_limit: crate::machines::dimensioned_vise(resources).and_then(|v| v["max_jaw_opening_mm"].as_f64()), stock: crate::supplied::stated_stock(resources), ..Options::default() };
     let (name, counts) = crate::plan::choose_direction(analysis);
     if name == base.rough_from {
         return Ok((base, None));
@@ -561,7 +561,7 @@ pub fn build(analysis: &Value, mesh: &Value, resources: &Value) -> Result<Plan, 
         let b = candidates.into_iter().find_map(|p| {
             let b = bottom_stock(hi[2]-lo[2], defaults.top_stock, Some(p), jaw).ok()?;
             let size = [hi[0]-lo[0]+2.*defaults.margin, hi[1]-lo[1]+2.*defaults.margin, hi[2]-lo[2]+defaults.top_stock+b];
-            let h = crate::plan::standard_bar(size, defaults.stock_width_limit).map_or(size[2], |bar| bar[0]);
+            let h = crate::plan::stock_thickness(size, &defaults);
             let rule = crate::rules::workholding();
             let grip = jaw-p;
             (grip >= rule["min_grip_mm"].as_f64().unwrap().max(h*rule["min_grip_fraction"].as_f64().unwrap())
@@ -573,7 +573,7 @@ pub fn build(analysis: &Value, mesh: &Value, resources: &Value) -> Result<Plan, 
                 let mut b = bottom_stock(hi[2]-lo[2], defaults.top_stock, None, jaw)?;
                 loop {
                     let size = [hi[0]-lo[0]+2.*defaults.margin, hi[1]-lo[1]+2.*defaults.margin, hi[2]-lo[2]+defaults.top_stock+b];
-                    let h = crate::plan::standard_bar(size, defaults.stock_width_limit).map_or(size[2], |bar| bar[0]);
+                    let h = crate::plan::stock_thickness(size, &defaults);
                     let rule = crate::rules::workholding();
                     let grip = rule["min_grip_mm"].as_f64().unwrap().max(h*rule["min_grip_fraction"].as_f64().unwrap());
                     let needed = ((grip + rule["clearance_mm"].as_f64().unwrap() + rule["flip_facing_allowance_mm"].as_f64().unwrap())*1e4).ceil()/1e4;
@@ -584,6 +584,13 @@ pub fn build(analysis: &Value, mesh: &Value, resources: &Value) -> Result<Plan, 
             None if vise["parallels_height_mm"].is_number() => return Err(bottom_stock(hi[2]-lo[2], defaults.top_stock, vise["parallels_height_mm"].as_f64(), jaw).err().unwrap_or_else(|| "parallels prescribe less than the minimum Op 1 grip".into())),
             None => return Err("no available parallels height satisfies Op 1 grip limits with standard stock".into()),
         };
+        // Stock the user states must hold the sacrificial bottom stock too; a bar would not be theirs.
+        if let Some(given) = defaults.stock {
+            let size = [hi[0]-lo[0]+2.*defaults.margin, hi[1]-lo[1]+2.*defaults.margin, hi[2]-lo[2]+defaults.top_stock+b];
+            if let Err(why) = crate::plan::stated_fit(size, given, defaults.stock_width_limit) {
+                return Err(format!("the stated stock, {} mm, cannot be used for it: with the {} mm of sacrificial bottom stock to grip, {why}", crate::plan::sides(given), crate::plan::display_position(b)));
+            }
+        }
         let seat = stated(seating(&turned, lo, hi, vise)?, &main);
         let axis = seat["axis"].as_u64().unwrap() as usize;
         if hi[axis] - lo[axis] > vise["max_jaw_opening_mm"].as_f64().unwrap() {

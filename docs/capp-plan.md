@@ -260,8 +260,17 @@ with thickness along the tool axis, width across the narrower side, and sawn len
 rounded up to whole mm. Extra thickness goes below the part, preserving the top margin and tool reach; side and length extra is shared
 equally to preserve minimum margins (step2cam judgement). If no bar fits, keep the
 computed size and warn. Later setups record remaining material, not purchased bars.
+Stock the user states takes the place of the bar (#182): a supplied decision
+`{"rule":"setup.standard_sizes","subject":"part","choice":{"size_mm":[110,70,20]},"source":"user","reason":"…"}`
+(the page's **Stock size** box writes it), three sizes in mm in any order. It is used when it
+holds the part with its margins and, with a dimensioned vise, fits its opening across the
+part's narrower side, laid the way round with the least extra thickness, then the least extra
+across, and allocated as a bar is; `stock_size` is then `{"kind": "stated", "size_mm",
+"requested_mm", "in_frame_mm"}`. Stock that does not is not used: the warning says why, and
+the supplied choice is refused against that warning. Flip-and-face is unavailable when the
+stated stock cannot also hold its sacrificial bottom stock, so it never swaps in a bar.
 Plan `stock_size` and clamping `parallels_size` record provenance; the setup sheet
-adds “standard size, not checked against your shop” only to standard sizes;
+says “the stock you stated” for stated stock, adds “standard size, not checked against your shop” only to standard sizes;
 computed fallbacks say “not a standard size”.
 
 The clamping-history audit requires retained, tooled wall contour segments covering
@@ -661,7 +670,8 @@ This round supports tool IDs for `tool.hole.drill_or_bore`, `tool.counterbore.bo
 `tool.slot.bore_mill`, `tool.notch.pocket_mill`, `tool.thread_mill`,
 `tool.v_channel.v_bit`, and `tool.edge_chamfer.chamfer_mill`, plus the clamping object above,
 `setup.workholding` on subject `part` (candidate ID, checked by `process` after simulation),
-and `requirement.material.group` on subject `part` (the stock material's name; see Material).
+`requirement.material.group` on subject `part` (the stock material's name; see Material),
+and `setup.standard_sizes` on subject `part` (`{"size_mm": [a, b, c]}`, the stock the user states).
 Hole choices may be drills or boring end mills. Every tool passes the same selector keep
 conditions and inputs as the rule. Clearing and follow-roughing tools, spot drills, setup
 order, and all other decisions are not suppliable this round; clearing still uses

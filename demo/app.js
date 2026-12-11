@@ -1887,6 +1887,20 @@ for (const button of document.querySelectorAll("[data-machine]")) {
   });
 }
 
+// Whether what was typed is three sizes in mm, as run() reads them.
+function stockSizes(text) {
+  const sizes = text.replace(/mm/gi, " ").replace(/(\d),(?=\d)/g, "$1.").split(/[\s×xX*,;]+/).filter(Boolean).map(Number);
+  return sizes.length === 3 && sizes.every((n) => Number.isFinite(n) && n > 0);
+}
+// The stock size: chosen when the part is planned, so a change plans the open part again.
+$("stock-size").addEventListener("change", () => {
+  const box = $("stock-size"), text = box.value.trim();
+  box.setCustomValidity?.(text && !stockSizes(text) ? "Three sizes in mm, such as 110 × 70 × 20" : "");
+  box.reportValidity?.();
+  if (text && !stockSizes(text)) return;
+  count("stock-size");
+  if (openPart) run(openPart.name, openPart.bytes.slice(0), undefined, openPart.workholding);
+});
 // The stock material: used over the part's PMI, so a change plans the open part again.
 $("stock-material").addEventListener("change", () => {
   count("stock-material");
@@ -1963,7 +1977,10 @@ function run(name, bytes, own, workholding) {
   invalidatePosts();
   // The stock material belongs to a part: opening another clears what was entered for the last.
   // What is entered before the first part opens is kept for it.
-  if (own !== undefined && openPart && $("stock-material")) $("stock-material").value = "";
+  if (own !== undefined && openPart) {
+    for (const box of ["stock-material", "stock-size"]) if ($(box)) $(box).value = "";
+    $("stock-size")?.setCustomValidity?.("");
+  }
   openPart = own === undefined ? { ...openPart, bytes: bytes.slice(0), workholding } : { name, bytes: bytes.slice(0), own, workholding };
   clearInterval(busyTimer);
   busyStarted = performance.now();
@@ -1978,7 +1995,11 @@ function run(name, bytes, own, workholding) {
   $("start").hidden = true;
   showBanner("");
   const material = String($("stock-material")?.value ?? "").trim() || undefined;
-  worker.postMessage({ id, name, bytes, workholding, material, library: { machine: machine.machine, file: machine.file } }, [bytes]);
+  // Three sizes in mm from what was typed (`110 × 70 × 20`, `110x70x20 mm`, `110, 70, 20`), or none;
+  // a comma between digits is a decimal point (`110,5 × 70 × 20`).
+  const sizes = String($("stock-size")?.value ?? "").replace(/mm/gi, " ").replace(/(\d),(?=\d)/g, "$1.").split(/[\s×xX*,;]+/).filter(Boolean).map(Number);
+  const stock = sizes.length === 3 && sizes.every((n) => Number.isFinite(n) && n > 0) ? sizes : undefined;
+  worker.postMessage({ id, name, bytes, workholding, material, stock, library: { machine: machine.machine, file: machine.file } }, [bytes]);
 }
 
 worker.onmessage = ({ data: { id, data, error, progress, post, setup, result } }) => {
