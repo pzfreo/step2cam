@@ -11,6 +11,7 @@ pub mod model;
 mod workholding;
 mod clamping_history;
 mod across_setups;
+mod layout;
 pub mod grip_force;
 mod needed;
 mod spots;

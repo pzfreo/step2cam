@@ -281,11 +281,15 @@ material check against every copy's surface together, and every other operation 
 in turn before the next (`top-4-holes`, `top-4-holes.copy2`, …), so no tool is changed between
 copies. The copies stay joined by the stock left below them and are freed by hand, as the
 roughing note says. The `setup.layout` decision states the blank, the stock per copy, and the
-clampings and block the part would need planned singly. Only a part cut in one setup is laid
-out: otherwise it is planned singly with a warning, against which the supplied choice is
-refused. Flip-and-face is not offered for a layout. A refusal by camlib of one copy's
-operation leaves that operation out for every copy. The gap must leave room for the cutter
-that finishes the outside walls; a cut into a neighbour is a gouge the simulation finds.
+clampings and block the part would need planned singly. Both plans are finished on trial with
+the shop's resources, and the copies are laid out only when the finished part is cut in one
+setup, the blank is cut on the machine (its travel) and is no wider than the vise opens, and no
+cut reaches past the part further than the gap (a wall finish a tool diameter, a radius out and
+a tangent lead on; a chamfer mill a radius; a notch's region; a slot's half width; a V-bit or a
+hole tool a radius round its path or centre). Otherwise the part is planned singly with a
+`setup.layout` warning that says why (the gap it would need, say), against which the supplied
+choice is refused. Flip-and-face is not offered for a layout. A refusal by camlib of one copy's
+operation leaves that operation out for every copy.
 Plan `stock_size` and clamping `parallels_size` record provenance; the setup sheet
 says “the stock you stated” for stated stock, adds “standard size, not checked against your shop” only to standard sizes;
 computed fallbacks say “not a standard size”.

@@ -438,9 +438,12 @@ fn laid_out(setup: &Setup) -> Option<Setup> {
     let offsets = copy_offsets(setup);
     if offsets.len() < 2 { return None }
     let mut laid = setup.clone();
-    for op in &mut laid.operations {
+    // Roughing, and the part's surface kept when roughing is not cut, take the whole blank: every
+    // copy's surface, so the material check sees them all.
+    let surface = laid.part_surface.as_deref_mut().into_iter();
+    for op in laid.operations.iter_mut().chain(surface) {
         let Cut::Roughing(rough) = &mut op.cut else { continue };
-        let (Some(p), Some(idx)) = (rough.positions.take(), rough.indices.take()) else { continue };
+        let (Some(p), Some(idx)) = (rough.positions.as_ref(), rough.indices.as_ref()) else { continue };
         let count = (p.len() / 3) as u64;
         let (mut positions, mut indices) = (Vec::with_capacity(p.len() * offsets.len()), Vec::with_capacity(idx.len() * offsets.len()));
         for (k, d) in offsets.iter().enumerate() {
@@ -496,16 +499,26 @@ fn cut_operations<'a>(cx: &mut SetupCut<'a>, tools: &[&'a Value]) -> Result<(), 
             let (before, notes) = (cx.operations.len(), cx.notes.len());
             cut_operation(cx, tools, n, op, moved.as_ref().unwrap_or(&op.cut))?;
             if k > 0 {
-                // The copy's operations are named as its; what it says is said once.
+                // The copy's operations, and what is kept for them, are named as its; what it says
+                // that copy 1 has already said is said once.
                 let base = format!("{}-{}-{}", cx.setup_id, n + 1, op.cut.kind().name());
+                let ours = |id: &str| id == base || id.starts_with(&format!("{base}-"));
+                let copy = |id: &str| format!("{id}.copy{}", k + 1);
                 for out in &mut cx.operations[before..] {
-                    let id = out["id"].as_str().unwrap_or_default();
-                    if id == base || id.starts_with(&format!("{base}-")) { out["id"] = json!(format!("{id}.copy{}", k + 1)); }
+                    let id = out["id"].as_str().unwrap_or_default().to_owned();
+                    if ours(&id) {
+                        out["id"] = json!(copy(&id));
+                        if let Some(z) = cx.local_pocket_tops.get(&id).copied() { cx.local_pocket_tops.insert(copy(&id), z); }
+                    }
                 }
                 let earlier: Vec<String> = cx.notes[..notes].to_vec();
                 let mut i = notes;
                 while i < cx.notes.len() {
-                    if earlier.contains(&cx.notes[i]) { cx.notes.remove(i); } else { i += 1; }
+                    if earlier.contains(&cx.notes[i]) { cx.notes.remove(i); continue }
+                    if let Some((id, rest)) = cx.notes[i].split_once(':').filter(|(id, _)| ours(id)) {
+                        cx.notes[i] = format!("{}:{rest}", copy(id));
+                    }
+                    i += 1;
                 }
             }
         }
@@ -1158,6 +1171,42 @@ fn scene(clamping: Option<&Value>, setup_id: &str) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The stepped plate laid out three times along X (#194), finished with the example tools.
+    fn laid_stepped_plate() -> (Plan, Value) {
+        let read = |p: &str| -> Value { serde_json::from_str(&std::fs::read_to_string(format!("{}/../{p}", env!("CARGO_MANIFEST_DIR"))).unwrap()).unwrap() };
+        let mut library = read("examples/tools.example.json");
+        library["decisions"] = json!([{"rule": "setup.layout", "subject": "part", "choice": {"copies": [1, 3], "gap_mm": 8}, "source": "user", "reason": "a batch"}]);
+        let (a, m) = (read("tests/fixtures/synthetic/stepped-plate.analysis.json"), read("tests/fixtures/synthetic/stepped-plate.mesh.json"));
+        let mut plan = capp::flip::plan(&a, &m, &library).unwrap();
+        capp::finish(&mut plan, &library, &[]).unwrap();
+        (serde_json::from_value(plan).unwrap(), library)
+    }
+
+    #[test]
+    fn every_copy_of_a_notch_keeps_its_lower_top() {
+        let (plan, library) = laid_stepped_plate();
+        assert!(plan.setups[0].copies.is_some());
+        let (jobs, _) = jobs_from(&plan, &library).unwrap();
+        let tops = &jobs[0].local_pocket_tops;
+        let notches: Vec<&String> = tops.keys().filter(|k| !k.contains(".copy")).collect();
+        assert!(!notches.is_empty(), "{tops:?}");
+        for id in notches {
+            for k in [2, 3] { assert_eq!(tops.get(&format!("{id}.copy{k}")), tops.get(id), "{tops:?}"); }
+        }
+    }
+
+    #[test]
+    fn the_part_surface_kept_without_roughing_holds_every_copy() {
+        let (mut plan, _) = laid_stepped_plate();
+        let setup = &mut plan.setups[0];
+        let n = setup.operations.iter().position(|o| matches!(o.cut, Cut::Roughing(_))).unwrap();
+        setup.part_surface = Some(Box::new(setup.operations.remove(n)));
+        let count = |s: &Setup| match &s.part_surface.as_ref().unwrap().cut { Cut::Roughing(r) => (r.positions.as_ref().unwrap().len(), r.indices.as_ref().unwrap().len()), _ => unreachable!() };
+        let (p, i) = count(setup);
+        let laid = laid_out(setup).unwrap();
+        assert_eq!(count(&laid), (3 * p, 3 * i));
+    }
 
     #[test]
     fn only_an_outline_turning_one_way_is_convex() {

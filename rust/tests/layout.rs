@@ -63,8 +63,9 @@ fn two_copies_of_the_plate_are_cut_in_one_clamping() {
 
 #[test]
 fn a_part_that_needs_another_setup_is_planned_singly() {
-    // The stepped plate's side holes are drilled in a front setup.
-    let library = layout(json!({"copies": [1, 3], "gap_mm": 6}));
+    // The stepped plate's ⌀2.5 side holes are drilled in a front setup, given a drill for them.
+    let mut library = layout(json!({"copies": [1, 3], "gap_mm": 6}));
+    with_drill_2_5(&mut library);
     let mut plan = capp::flip::plan(&fixture("synthetic/stepped-plate.analysis.json"), &fixture("synthetic/stepped-plate.mesh.json"), &library).unwrap();
     capp::finish(&mut plan, &library, &[]).unwrap();
     let warning = "the layout of 3 copies, 1 row × 3 columns with 6 mm between them is not used: the part also needs the front setup, and copies are planned only for a part cut in one setup; it is planned singly";
@@ -72,6 +73,25 @@ fn a_part_that_needs_another_setup_is_planned_singly() {
     assert!(plan["setups"].as_array().unwrap().iter().all(|s| s.get("copies").is_none()));
     let supplied = &plan["supplied_decisions"][0];
     assert_eq!((&supplied["accepted"], &supplied["refusal_reason"]), (&json!(false), &json!(warning)), "{supplied}");
+}
+
+fn with_drill_2_5(library: &mut Value) {
+    let tools = library["tools"].as_array_mut().unwrap();
+    let mut drill = tools.iter().find(|t| t["type"] == "drill").unwrap().clone();
+    drill["id"] = json!("dr2.5");
+    drill["diameter"] = json!(2.5);
+    tools.push(drill);
+}
+
+#[test]
+fn a_part_cut_in_one_setup_once_finished_is_laid_out() {
+    // With no ⌀2.5 drill, the stepped plate's side holes are left out and its front setup cuts
+    // nothing: the finished part is cut in one clamping, so the copies are laid out.
+    let library = layout(json!({"copies": [1, 3], "gap_mm": 6}));
+    let mut plan = capp::flip::plan(&fixture("synthetic/stepped-plate.analysis.json"), &fixture("synthetic/stepped-plate.mesh.json"), &library).unwrap();
+    capp::finish(&mut plan, &library, &[]).unwrap();
+    assert_eq!(plan["setups"][0]["copies"].as_array().map(Vec::len), Some(3));
+    assert_eq!(plan["supplied_decisions"][0]["accepted"], true);
 }
 
 #[test]
@@ -87,10 +107,42 @@ fn a_layout_that_is_not_one_is_refused() {
 
 #[test]
 fn copies_in_rows_and_columns_go_along_x_and_y() {
-    let library = layout(json!({"copies": [2, 2], "gap_mm": 4}));
+    let library = layout(json!({"copies": [2, 2], "gap_mm": 6}));
     let plan = capp::flip::plan(&fixture("plate.analysis.json"), &fixture("plate.mesh.json"), &library).unwrap();
-    // The plate is 100 × 60: columns every 104 mm along X, rows every 64 mm along Y.
-    assert_eq!(plan["setups"][0]["copies"], json!([[0., 0., 0.], [104., 0., 0.], [0., 64., 0.], [104., 64., 0.]]));
+    // The plate is 100 × 60: columns every 106 mm along X, rows every 66 mm along Y.
+    assert_eq!(plan["setups"][0]["copies"], json!([[0., 0., 0.], [106., 0., 0.], [0., 66., 0.], [106., 66., 0.]]));
     let says = decisions(&plan, "setup.layout@")[0]["says"].as_str().unwrap();
-    assert!(says.starts_with("4 copies, 2 rows × 2 columns with 4 mm between them (every 104 mm along X and 64 mm along Y)"), "{says}");
+    assert!(says.starts_with("4 copies, 2 rows × 2 columns with 6 mm between them (every 106 mm along X and 66 mm along Y)"), "{says}");
+}
+
+fn layout_warning(plan: &Value) -> String {
+    plan["warnings"].as_array().unwrap().iter().filter_map(Value::as_str).find(|w| w.starts_with("the layout of")).unwrap_or_default().to_string()
+}
+
+#[test]
+fn a_gap_the_wall_finish_reaches_across_is_refused() {
+    // The plate's outside wall is finished by a tool that runs past the part, a radius out and a
+    // tangent lead on: a 3 mm gap would cut into the next copy, so the layout is not used.
+    let (a, m) = (fixture("plate.analysis.json"), fixture("plate.mesh.json"));
+    let out = step2cam::process(&a, &m, &layout(json!({"copies": [1, 2], "gap_mm": 3}))).unwrap();
+    assert!(out["error"].is_null(), "{}", out["error"]);
+    let plan = &out["plan"];
+    let warning = layout_warning(plan);
+    assert!(warning.starts_with("the layout of 2 copies, 1 row × 2 columns with 3 mm between them is not used: top-") && warning.contains("wall_finish") && warning.contains("beyond the 3 mm gap into the next copy: a gap of at least"), "{warning}");
+    assert!(plan["setups"].as_array().unwrap().iter().all(|s| s.get("copies").is_none()));
+    assert_eq!(plan["supplied_decisions"][0]["accepted"], false);
+    assert!(!out["programs"].as_array().unwrap().is_empty());
+    valid(plan);
+}
+
+#[test]
+fn a_blank_too_big_for_the_machine_is_refused() {
+    // 4 × 5 plates make a blank over 500 mm long: the part is planned singly, not dropped.
+    let (a, m) = (fixture("plate.analysis.json"), fixture("plate.mesh.json"));
+    let out = step2cam::process(&a, &m, &layout(json!({"copies": [4, 5], "gap_mm": 10}))).unwrap();
+    assert!(out["error"].is_null(), "{}", out["error"]);
+    let warning = layout_warning(&out["plan"]);
+    assert!(warning.starts_with("the layout of 20 copies, 4 rows × 5 columns with 10 mm between them is not used: its ") && warning.contains("mm blank"), "{warning}");
+    assert_eq!(out["plan"]["supplied_decisions"][0]["accepted"], false);
+    assert!(!out["programs"].as_array().unwrap().is_empty());
 }
