@@ -217,6 +217,8 @@ function readMoves(data, operations) {
     const setup = data.plan.setups.find((s) => s.id === program.setup);
     for (let move of program.moves) {
       const end = move.points[move.points.length - 1];
+      // A copy in a layout (".copy2") and a spot-drill pass ("-spot_drill-1") belong to the plan's operation.
+      if (move.op?.includes(".copy")) move = { ...move, op: move.op.replace(/\.copy\d+$/, "") };
       if (move.op?.includes("-spot_drill-")) move = { ...move, op: move.op.split("-spot_drill-")[0] + "-spot_drill" };
       const tool = toolById.get(move.tool) || null;
       const curve = move.curve === "line" ? "" : ` ${move.curve}`;
