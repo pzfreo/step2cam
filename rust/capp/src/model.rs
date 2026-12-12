@@ -140,6 +140,11 @@ pub struct Setup {
     /// What must be done to the part between the previous setup and this one. Rule 1.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub before_setup: Option<Value>,
+    /// The copies of the part this setup cuts from one blank (#194): each copy's offset from the
+    /// part as planned, in the model's coordinates, the first `[0, 0, 0]`. Its operations are
+    /// planned for the first copy and cut at each offset. Rule 1.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub copies: Option<Vec<Point3>>,
     /// The part's mesh triangles for gripping in a later setup. Rule 4: the plan's
     /// `workholding_surface_model`, `null` included.
     #[serde(default, deserialize_with = "present", skip_serializing_if = "Option::is_none")]

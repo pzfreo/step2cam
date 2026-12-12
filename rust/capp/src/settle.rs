@@ -114,7 +114,7 @@ fn leave_out_untooled(plan: &mut Plan, trace: &mut Trace) {
     for setup in 0..plan.setups.len() {
         let setup_id = plan.setups[setup].id.clone();
         let untooled: Vec<OpId> = plan.setups[setup].operations.iter().enumerate().filter(|(_, o)| matches!(o.tool, Some(None)))
-            .map(|(n, o)| OpId { setup: setup_id.clone(), number: n + 1, kind: o.cut.kind(), part: None }).collect();
+            .map(|(n, o)| OpId { setup: setup_id.clone(), number: n + 1, kind: o.cut.kind(), part: None, copy: None }).collect();
         let mut unspotted: Vec<String> = vec![];
         let mut why = String::new();
         // Each one taken out moves those after it up by one.
@@ -643,6 +643,7 @@ fn resolve_with(plan: &mut Plan, library_data: &Value, trace: &mut Trace) -> Res
     }
     let group = material(plan, library_data, trace);
     stated_stock(trace);
+    stated_layout(trace);
     let plan_material = plan.material.as_ref().and_then(|m| m["used"].as_str()).map(String::from);
     for setup in &mut plan.setups {
         pilot_holes(setup, &library, trace)?;
@@ -1360,6 +1361,27 @@ fn stated_stock(trace: &mut Trace) {
         (Some(id), _) => trace.accept(n, &id),
         (None, Some((id, why))) => trace.refuse_as(n, &why, &id),
         (None, None) => trace.refuse(n, "the part was planned without it; stock is chosen when the part is planned"),
+    }
+}
+
+/// The layout of copies the user states (a supplied `setup.layout` decision on `part`) is used
+/// when the part is planned (`plan::Options::layout`); here the supplied choice is accepted by the
+/// decision that used it, or refused with the reason it was not used.
+fn stated_layout(trace: &mut Trace) {
+    const RULE: &str = "setup.layout";
+    let Some(n) = trace.supplied.iter().position(|s| s["rule"] == RULE && s["subject"] == "part" && s.get("operation").is_none_or(Value::is_null)) else { return };
+    if trace.supplied[n].get("accepted").is_some() { return }
+    if crate::supplied::layout_of(&trace.supplied[n]["choice"]).is_none() {
+        return trace.refuse(n, "the choice must be {\"copies\": [rows, columns], \"gap_mm\": the gap in mm}, with 2 to 100 copies");
+    }
+    let cited = crate::trace::cite(RULE);
+    let found = trace.decisions.iter().rev().find(|d| d["rule"] == cited.as_str() && d.get("superseded_by").is_none())
+        .map(|d| (d["id"].as_str().unwrap_or_default().to_string(), d["outcome"] == "warning", d["says"].as_str().unwrap_or_default().to_string()));
+    match found {
+        Some((id, false, _)) => trace.accept(n, &id),
+        // The planner's own warning says why it was not used; no second one is needed.
+        Some((id, true, why)) => trace.refuse_as(n, &why, &id),
+        None => trace.refuse(n, "the part was planned without it; copies are laid out when the part is planned"),
     }
 }
 

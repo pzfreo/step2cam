@@ -1401,6 +1401,20 @@
      "note": "Issue #184. The re-zero repeatability is the shop's own figure, in the resources' machines (setup_repeatability_mm); step2cam supplies none. Comparing it with half the tolerance (the radius of the zone) ignores the machine's own positioning error and the measurement's."
     }
    ]
+  },
+  {
+   "id": "setup.layout",
+   "version": 1,
+   "stage": "setup",
+   "warning_label": "layout of copies not used",
+   "rationale": "Small parts are made several at a time from one blank (#194). The user states the copies, rows × columns, and the gap between neighbours. The part is planned once on a blank that holds every copy with the usual margins (the stated stock, or a standard bar, chosen for the whole layout), and the roughing setup cuts each copy at its offset: columns along the setup's X, rows along its Y, each a part's extent plus the gap from the last. Each operation is cut on every copy before the next operation, so each tool is changed once for the batch; roughing and the material check take all the copies together. The copies stay joined by the stock left below them (the roughing web) and are broken out by hand. Only a part cut in one setup is laid out: one that needs another setup is planned singly and that is said, and flip-and-face is not offered for a layout. The single-part plan's clampings and block are stated beside the layout's.",
+   "code": "plan/mod.rs build, copy_offsets; supplied.rs layout; rust/src/job.rs (copies)",
+   "sources": [
+    {
+     "kind": "step2cam",
+     "note": "Issue #194: the layout is the user's input; separating the copies on the machine (a flip, tabs, per-copy holding) is not yet planned."
+    }
+   ]
   }
  ]
 }

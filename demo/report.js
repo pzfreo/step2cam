@@ -277,7 +277,9 @@ export function reportDocument(data, { rules = new Map(), library = {}, operatio
     const rate = move.kind === "rapid" ? data.rapid_mm_min || 5000 : move.feed || data.rapid_mm_min || 5000;
     let seconds = 0;
     for (let i = 1; i < (move.points || []).length; i++) seconds += Math.hypot(...move.points[i].map((v, k) => v - move.points[i - 1][k])) / rate * 60;
-    const id = move.op?.includes("-spot_drill-") ? move.op.split("-spot_drill-")[0] + "-spot_drill" : move.op;
+    // A copy in a layout (".copy2") and a spot-drill pass ("-spot_drill-1") count toward the plan's operation.
+    const op = move.op?.replace(/\.copy\d+$/, "");
+    const id = op?.includes("-spot_drill-") ? op.split("-spot_drill-")[0] + "-spot_drill" : op;
     times.set(id, (times.get(id) || 0) + seconds);
     total += seconds;
   }

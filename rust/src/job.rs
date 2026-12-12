@@ -1,7 +1,7 @@
 //! The camlib adapter: a plan whose operations name their tools (`capp::finish`) + the tool
 //! library -> camlib jobs, how each tool cuts and how deep. A job is camlib's manifest, plain
 //! JSON, one per setup.
-use capp::model::{self, Cut, Plan, Point2, Setup, Vertex};
+use capp::model::{self, Cut, Operation, Plan, Point2, Setup, Vertex};
 use capp::plan::{PLAN_FORMAT, r, show};
 use capp::resources::{Settings, TIP_CLEARANCE, DRILLING_TOLERANCE, EXIT_MARGIN, DEFAULT_DRILL_FLUTES, DEFAULT_FLUTES, DEFAULT_TOOL_MATERIAL, drill_tip_length, id, num, tap_through_travel};
 use capp::trace::cite;
@@ -416,6 +416,9 @@ pub(crate) fn jobs_from(plan: &Plan, library_data: &Value) -> Result<(Vec<Job>, 
     let settings = Settings::new(library_data)?;
     let (mut jobs, mut log) = (vec![], vec![]);
     for setup in &plan.setups {
+        // Copies cut from one blank: the roughing takes every copy's surface (#194).
+        let laid = laid_out(setup);
+        let setup = laid.as_ref().unwrap_or(setup);
         let mut cx = SetupCut::new(plan, library_data, &settings, &tools, setup)?;
         cut_operations(&mut cx, &tools)?;
         if cx.operations.is_empty() {
@@ -428,10 +431,104 @@ pub(crate) fn jobs_from(plan: &Plan, library_data: &Value) -> Result<(Vec<Job>, 
     Ok((jobs, log))
 }
 
+/// A setup with copies of the part (`Setup::copies`, #194), with its roughing's surface made of
+/// every copy's, so roughing, flats and the material check take all of them. `None` without
+/// copies.
+fn laid_out(setup: &Setup) -> Option<Setup> {
+    let offsets = copy_offsets(setup);
+    if offsets.len() < 2 { return None }
+    let mut laid = setup.clone();
+    // Roughing, and the part's surface kept when roughing is not cut, take the whole blank: every
+    // copy's surface, so the material check sees them all.
+    let surface = laid.part_surface.as_deref_mut().into_iter();
+    for op in laid.operations.iter_mut().chain(surface) {
+        let Cut::Roughing(rough) = &mut op.cut else { continue };
+        let (Some(p), Some(idx)) = (rough.positions.as_ref(), rough.indices.as_ref()) else { continue };
+        let count = (p.len() / 3) as u64;
+        let (mut positions, mut indices) = (Vec::with_capacity(p.len() * offsets.len()), Vec::with_capacity(idx.len() * offsets.len()));
+        for (k, d) in offsets.iter().enumerate() {
+            positions.extend(p.chunks(3).flat_map(|v| [v[0] + d[0], v[1] + d[1], v[2]]));
+            indices.extend(idx.iter().map(|i| i + count * k as u64));
+        }
+        (rough.positions, rough.indices) = (Some(positions), Some(indices));
+    }
+    Some(laid)
+}
+
+/// Each copy's offset in the setup's X and Y: its offset in the model, turned into the setup.
+fn copy_offsets(setup: &Setup) -> Vec<[f64; 2]> {
+    let (Some(copies), Some(rotation)) = (setup.copies.as_ref(), setup.rotation) else { return vec![[0., 0.]] };
+    copies.iter().map(|v| {
+        let row = |i: usize| (0..3).map(|j| f64::from(rotation[i][j]) * v[j]).sum::<f64>();
+        [row(0), row(1)]
+    }).collect()
+}
+
+/// A cut moved by `d` in the setup's X and Y, for a copy of the part.
+fn shifted(cut: &Cut, d: [f64; 2]) -> Cut {
+    let p = |q: &mut [f64; 2]| { q[0] += d[0]; q[1] += d[1]; };
+    let v = |q: &mut [f64; 3]| { q[0] += d[0]; q[1] += d[1]; };
+    let mut out = cut.clone();
+    match &mut out {
+        Cut::Facing { .. } | Cut::Roughing(_) | Cut::Flats { .. } => {}
+        Cut::SpotDrill(c) => c.spots.iter_mut().for_each(|s| p(&mut s.center)),
+        Cut::Holes(c) => c.centers.iter_mut().for_each(p),
+        Cut::Ream(c) => c.centers.iter_mut().for_each(p),
+        Cut::Counterbore(c) => c.centers.iter_mut().for_each(p),
+        Cut::Thread(c) => c.centers.iter_mut().for_each(p),
+        Cut::Slot(c) => { p(&mut c.a); p(&mut c.b); }
+        Cut::VChannel(c) => { p(&mut c.a); p(&mut c.b); }
+        Cut::Notch(c) => c.outer.iter_mut().for_each(v),
+        Cut::WallFinish(c) => c.outer.iter_mut().for_each(v),
+        Cut::EdgeChamfer(c) => { c.outer.iter_mut().for_each(v); c.holes.iter_mut().flatten().for_each(v); }
+    }
+    out
+}
+
 /// Each operation of the setup, in order, as camlib cuts it, or a note saying why it is not cut.
+/// With copies, each operation but facing, roughing and flats (which take the whole blank) is
+/// cut on every copy before the next: `top-3-holes`, `top-3-holes.copy2`, ….
 fn cut_operations<'a>(cx: &mut SetupCut<'a>, tools: &[&'a Value]) -> Result<(), String> {
     let setup = cx.setup;
+    let offsets = copy_offsets(setup);
     for (n, op) in setup.operations.iter().enumerate() {
+        let whole = matches!(op.cut, Cut::Facing { .. } | Cut::Roughing(_) | Cut::Flats { .. });
+        for (k, d) in offsets.iter().enumerate() {
+            if k > 0 && whole { break }
+            let moved = (k > 0).then(|| shifted(&op.cut, *d));
+            let (before, notes) = (cx.operations.len(), cx.notes.len());
+            cut_operation(cx, tools, n, op, moved.as_ref().unwrap_or(&op.cut))?;
+            if k > 0 {
+                // The copy's operations, and what is kept for them, are named as its; what it says
+                // that copy 1 has already said is said once.
+                let base = format!("{}-{}-{}", cx.setup_id, n + 1, op.cut.kind().name());
+                let ours = |id: &str| id == base || id.starts_with(&format!("{base}-"));
+                let copy = |id: &str| format!("{id}.copy{}", k + 1);
+                for out in &mut cx.operations[before..] {
+                    let id = out["id"].as_str().unwrap_or_default().to_owned();
+                    if ours(&id) {
+                        out["id"] = json!(copy(&id));
+                        if let Some(z) = cx.local_pocket_tops.get(&id).copied() { cx.local_pocket_tops.insert(copy(&id), z); }
+                    }
+                }
+                let earlier: Vec<String> = cx.notes[..notes].to_vec();
+                let mut i = notes;
+                while i < cx.notes.len() {
+                    if earlier.contains(&cx.notes[i]) { cx.notes.remove(i); continue }
+                    if let Some((id, rest)) = cx.notes[i].split_once(':').filter(|(id, _)| ours(id)) {
+                        cx.notes[i] = format!("{}:{rest}", copy(id));
+                    }
+                    i += 1;
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+/// One operation, as camlib cuts it, cutting `cut` (the operation's own, or a copy's).
+fn cut_operation<'a>(cx: &mut SetupCut<'a>, tools: &[&'a Value], n: usize, op: &'a Operation, cut: &Cut) -> Result<(), String> {
+    {
         let op_id = format!("{}-{}-{}", cx.setup_id, n + 1, op.cut.kind().name());
         // Every kind capp plans, `capp::resolve` gives a tool or a note.
         let Some(tool) = &op.tool else {
@@ -443,7 +540,7 @@ fn cut_operations<'a>(cx: &mut SetupCut<'a>, tools: &[&'a Value]) -> Result<(), 
             None => Err(op.tool_note.as_ref().and_then(Option::as_ref).map(|n| format!("{op_id}: {n}"))),
         };
         let technology = op.technology.as_ref();
-        let built = match &op.cut {
+        let built = match cut {
             Cut::Facing { floor_z } => facing(cx, *floor_z, technology, &op_id, tool)?,
             Cut::Roughing(rough) => roughing(cx, rough, technology, &op_id, tool)?,
             Cut::Flats { floor_z, .. } => flats(cx, *floor_z, technology, &op_id, tool)?,
@@ -512,6 +609,16 @@ fn roughing<'a>(cx: &mut SetupCut<'a>, op: &model::Roughing, technology: Technol
             None => format!("leaves stock below Z{}",show(op.floor_z)),
         };
         cx.notes.push(format!("{op_id}: clears {} mm from the walls and {left}; side cutting respects the setup clamping cap when vise jaw dimensions are supplied; stock below the cap is left for a later setup", show(radial)));
+        // Copies from one blank (#194) stay joined by what is left below them.
+        let copies = setup.copies.as_ref().map_or(1, Vec::len);
+        if copies > 1 {
+            let free = match separation.as_ref() {
+                Some(step) if step["kind"] == "cut_free" => "support them and cut each free (for example, saw them apart), then finish the band by hand or in a later setup",
+                Some(_) => "support them and break each out of the web, then clean its witness",
+                None => "cut them apart off the machine",
+            };
+            cx.notes.push(format!("{op_id}: the {copies} copies stay joined by the stock below Z{}: {free}", show(op.floor_z)));
+        }
     }
     Ok(Some((out, spec)))
 }
@@ -1064,6 +1171,42 @@ fn scene(clamping: Option<&Value>, setup_id: &str) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The stepped plate laid out three times along X (#194), finished with the example tools.
+    fn laid_stepped_plate() -> (Plan, Value) {
+        let read = |p: &str| -> Value { serde_json::from_str(&std::fs::read_to_string(format!("{}/../{p}", env!("CARGO_MANIFEST_DIR"))).unwrap()).unwrap() };
+        let mut library = read("examples/tools.example.json");
+        library["decisions"] = json!([{"rule": "setup.layout", "subject": "part", "choice": {"copies": [1, 3], "gap_mm": 8}, "source": "user", "reason": "a batch"}]);
+        let (a, m) = (read("tests/fixtures/synthetic/stepped-plate.analysis.json"), read("tests/fixtures/synthetic/stepped-plate.mesh.json"));
+        let mut plan = capp::flip::plan(&a, &m, &library).unwrap();
+        capp::finish(&mut plan, &library, &[]).unwrap();
+        (serde_json::from_value(plan).unwrap(), library)
+    }
+
+    #[test]
+    fn every_copy_of_a_notch_keeps_its_lower_top() {
+        let (plan, library) = laid_stepped_plate();
+        assert!(plan.setups[0].copies.is_some());
+        let (jobs, _) = jobs_from(&plan, &library).unwrap();
+        let tops = &jobs[0].local_pocket_tops;
+        let notches: Vec<&String> = tops.keys().filter(|k| !k.contains(".copy")).collect();
+        assert!(!notches.is_empty(), "{tops:?}");
+        for id in notches {
+            for k in [2, 3] { assert_eq!(tops.get(&format!("{id}.copy{k}")), tops.get(id), "{tops:?}"); }
+        }
+    }
+
+    #[test]
+    fn the_part_surface_kept_without_roughing_holds_every_copy() {
+        let (mut plan, _) = laid_stepped_plate();
+        let setup = &mut plan.setups[0];
+        let n = setup.operations.iter().position(|o| matches!(o.cut, Cut::Roughing(_))).unwrap();
+        setup.part_surface = Some(Box::new(setup.operations.remove(n)));
+        let count = |s: &Setup| match &s.part_surface.as_ref().unwrap().cut { Cut::Roughing(r) => (r.positions.as_ref().unwrap().len(), r.indices.as_ref().unwrap().len()), _ => unreachable!() };
+        let (p, i) = count(setup);
+        let laid = laid_out(setup).unwrap();
+        assert_eq!(count(&laid), (3 * p, 3 * i));
+    }
 
     #[test]
     fn only_an_outline_turning_one_way_is_convex() {

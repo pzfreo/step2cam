@@ -83,11 +83,12 @@ impl fmt::Display for OpKind {
 
 /// An operation as the execution engine names it: `top-2-roughing`, or `top-3-spot_drill-2` for
 /// the second depth group of a spot drill (the adapter cuts one spot operation per tip Z).
-/// `number` counts the setup's operations from 1. Its JSON form is always the string, and
-/// `Display` gives back exactly the text it was parsed from.
+/// `number` counts the setup's operations from 1. In a layout of copies (#194) each copy after the
+/// first is suffixed `.copy2`, `.copy3` …: `top-3-holes.copy2`. Its JSON form is always the
+/// string, and `Display` gives back exactly the text it was parsed from.
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(try_from = "String", into = "String")]
-pub struct OpId { pub setup: String, pub number: usize, pub kind: OpKind, pub part: Option<usize> }
+pub struct OpId { pub setup: String, pub number: usize, pub kind: OpKind, pub part: Option<usize>, pub copy: Option<usize> }
 
 /// A number written as `Display` writes it: digits, no sign, no leading zero.
 fn number(s: &str) -> Option<usize> {
@@ -99,6 +100,10 @@ impl FromStr for OpId {
     /// The only parser of an operation id.
     fn from_str(s: &str) -> Result<Self, String> {
         let not = || format!("{s:?} is not an operation id");
+        let (s, copy) = match s.rsplit_once(".copy") {
+            Some((base, k)) => (base, Some(number(k).filter(|k| *k >= 2).ok_or_else(not)?)),
+            None => (s, None),
+        };
         let mut parts = s.splitn(3, '-');
         let (Some(setup), Some(n), Some(rest)) = (parts.next(), parts.next(), parts.next()) else { return Err(not()) };
         let (kind, part) = match rest.split_once('-') {
@@ -106,15 +111,16 @@ impl FromStr for OpId {
             None => (rest, None),
         };
         if setup.is_empty() { return Err(not()); }
-        Ok(OpId { setup: setup.into(), number: number(n).ok_or_else(not)?, kind: kind.parse().map_err(|_| not())?, part })
+        Ok(OpId { setup: setup.into(), number: number(n).ok_or_else(not)?, kind: kind.parse().map_err(|_| not())?, part, copy })
     }
 }
 
 impl fmt::Display for OpId {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         write!(f, "{}-{}-{}", self.setup, self.number, self.kind)?;
-        match self.part {
-            Some(part) => write!(f, "-{part}"),
+        if let Some(part) = self.part { write!(f, "-{part}")?; }
+        match self.copy {
+            Some(copy) => write!(f, ".copy{copy}"),
             None => Ok(()),
         }
     }
@@ -138,10 +144,12 @@ pub struct OpRef {
     pub kind: OpKind,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub part: Option<usize>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub copy: Option<usize>,
 }
 
 impl From<&OpId> for OpRef {
-    fn from(id: &OpId) -> OpRef { OpRef { setup: id.setup.clone(), number: id.number, kind: id.kind, part: id.part } }
+    fn from(id: &OpId) -> OpRef { OpRef { setup: id.setup.clone(), number: id.number, kind: id.kind, part: id.part, copy: id.copy } }
 }
 
 #[cfg(test)]
@@ -156,7 +164,11 @@ mod tests {
             assert_eq!(serde_json::to_value(&id).unwrap(), serde_json::json!(text));
             assert_eq!(serde_json::from_value::<OpId>(serde_json::json!(text)).unwrap(), id);
         }
-        assert_eq!("top-3-spot_drill-2".parse::<OpId>().unwrap(), OpId { setup: "top".into(), number: 3, kind: OpKind::SpotDrill, part: Some(2) });
+        assert_eq!("top-3-spot_drill-2".parse::<OpId>().unwrap(), OpId { setup: "top".into(), number: 3, kind: OpKind::SpotDrill, part: Some(2), copy: None });
+        let copy: OpId = "top-3-spot_drill-2.copy4".parse().unwrap();
+        assert_eq!((copy.part, copy.copy), (Some(2), Some(4)));
+        assert_eq!(copy.to_string(), "top-3-spot_drill-2.copy4");
+        assert!("top-3-holes.copy1".parse::<OpId>().is_err() && "top-3-holes.copy".parse::<OpId>().is_err());
         assert_eq!("top-2-roughing".parse::<OpId>().unwrap().part, None);
     }
 

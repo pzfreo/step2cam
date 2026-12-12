@@ -14,7 +14,7 @@ const DIRECTION_RULE: &str = "setup.direction";
 /// worth stating; the top is what plans have always used.
 pub(crate) fn ordinary_options(analysis: &Value, mesh: &Value, resources: &Value) -> Result<(Options, Option<(String, Value)>), String> {
     let _ = mesh;
-    let base = Options { stock_width_limit: crate::machines::dimensioned_vise(resources).and_then(|v| v["max_jaw_opening_mm"].as_f64()), stock: crate::supplied::stated_stock(resources), ..Options::default() };
+    let base = Options { stock_width_limit: crate::machines::dimensioned_vise(resources).and_then(|v| v["max_jaw_opening_mm"].as_f64()), stock: crate::supplied::stated_stock(resources), layout: crate::supplied::layout(resources), ..Options::default() };
     let (name, counts) = crate::plan::choose_direction(analysis);
     if name == base.rough_from {
         return Ok((base, None));
@@ -476,7 +476,7 @@ pub fn fallback(analysis: &Value, mesh: &Value, reason: &str) -> Result<Value, S
 /// [`fallback`], as types.
 pub fn build_fallback(analysis: &Value, mesh: &Value, resources: &Value, reason: &str) -> Result<Plan, String> {
     let (options, direction) = ordinary_options(analysis, mesh, resources)?;
-    let mut p = crate::plan::build(analysis, Some(mesh), &options)?;
+    let mut p = crate::layout::build(analysis, mesh, &options, resources)?;
     let mut trace = Trace::take_plan(&mut p);
     if let Some((says, detail)) = direction {
         trace.decide(DIRECTION_RULE, "part", "chosen", &says, detail);
@@ -508,13 +508,16 @@ pub fn build(analysis: &Value, mesh: &Value, resources: &Value) -> Result<Plan, 
     let (defaults, direction) = ordinary_options(analysis, mesh, resources)?;
     let main = defaults.rough_from.clone();
     let frame = crate::plan::direction_frame(&main).ok_or_else(|| format!("unknown main direction {main}"))?;
-    let mut original = crate::plan::build(analysis, Some(mesh), &defaults)?;
+    let mut original = crate::layout::build(analysis, mesh, &defaults, resources)?;
     if let Some((says, detail)) = direction {
         let mut trace = Trace::take_plan(&mut original);
         trace.decide(DIRECTION_RULE, "part", "chosen", &says, detail);
         trace.store_plan(&mut original);
     }
     let availability: Result<(f64, Value, Point, Point, std::borrow::Cow<Value>), String> = (|| {
+        if defaults.layout.is_some() && original.setups.iter().any(|s| s.copies.is_some()) {
+            return Err("a layout of copies is cut in one clamping; flipping the joined copies is not planned yet (#194)".into());
+        }
         let vise = crate::machines::dimensioned_vise(resources)
             .ok_or("a mill with a dimensioned vise is required (jaw width, height and opening)")?;
         if resources["overrides"]["clamping"]
@@ -681,6 +684,7 @@ pub fn build(analysis: &Value, mesh: &Value, resources: &Value) -> Result<Plan, 
         flip_seating: None,
         before_setup: None,
         grip_surface_model: None,
+        copies: None,
     });
     bottom.stock_size = Some(json!({"kind":"remaining", "from_setup":main}));
     bottom.stock.max[2] = r(b);

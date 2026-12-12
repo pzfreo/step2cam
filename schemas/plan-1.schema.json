@@ -370,6 +370,7 @@
      }
     },
     "grip_surface_model": {"type": ["array", "null"], "description": "Internal mesh used to locate later jaw-band extents."},
+    "copies": {"type": "array", "minItems": 2, "items": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}}, "description": "setup.layout (#194): each copy's offset from the part as planned, in model coordinates, the first [0, 0, 0]; the operations are cut at each offset."},
     "part_surface": {
      "description": "Set by capp::exclude when roughing is refused, so the finished stock can still be compared with the part; step2cam::process removes it from what it returns."
     },

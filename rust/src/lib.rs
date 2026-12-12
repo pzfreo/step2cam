@@ -391,9 +391,11 @@ fn process_planned(analysis: &Value, mesh: &Value, library: &Value, mut planned:
             (fell_back, refused, started) = (true, vec![], None);
             continue;
         }
-        let Err(failure) = simulate_all(&mut plan, library, &mut programs, &mut log, &mut setup_cache) else {
+        let Err(mut failure) = simulate_all(&mut plan, library, &mut programs, &mut log, &mut setup_cache) else {
             break;
         };
+        // A copy's operation is the plan's operation: refused on one copy, it is left out of all (#194).
+        if let Some(id) = failure.operation.as_mut() { id.copy = None; }
         // An operation capp can take out is excluded and the plan finished again; anything else
         // stops: nothing is given out, not even a setup that ran before this one stopped.
         let excludable = failure.operation.as_ref().is_some_and(|id| capp::excludable(&plan, id));
