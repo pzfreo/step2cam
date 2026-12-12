@@ -102,6 +102,23 @@ pub fn stated_stock(resources: &Value) -> Option<[f64; 3]> {
         .and_then(|d| stock_sizes(&d["choice"]))
 }
 
+/// The layout of copies the user states: a supplied `setup.layout` decision on `part`.
+pub fn layout(resources: &Value) -> Option<crate::plan::Layout> {
+    resources["decisions"].as_array()?.iter().rev()
+        .find(|d| d["rule"].as_str().is_some_and(|r| r.split('@').next() == Some("setup.layout")) && d["subject"] == "part" && d.get("operation").is_none_or(Value::is_null))
+        .and_then(|d| layout_of(&d["choice"]))
+}
+
+/// `{"copies": [rows, columns], "gap_mm": g}`: at least two copies, at most 100, and a gap of
+/// zero or more.
+pub(crate) fn layout_of(choice: &Value) -> Option<crate::plan::Layout> {
+    let copies = choice["copies"].as_array().filter(|a| a.len() == 2)?;
+    let count = |v: &Value| v.as_u64().filter(|n| (1..=100).contains(n)).map(|n| n as u32);
+    let (rows, columns) = (count(&copies[0])?, count(&copies[1])?);
+    let gap_mm = choice["gap_mm"].as_f64().filter(|g| g.is_finite() && *g >= 0.)?;
+    (rows * columns >= 2 && rows * columns <= 100).then_some(crate::plan::Layout { rows, columns, gap_mm })
+}
+
 /// `{"size_mm": [a, b, c]}` as three positive sizes.
 pub(crate) fn stock_sizes(choice: &Value) -> Option<[f64; 3]> {
     let a = choice["size_mm"].as_array().filter(|a| a.len() == 3)?;
@@ -113,5 +130,5 @@ pub(crate) fn stock_sizes(choice: &Value) -> Option<[f64; 3]> {
 }
 
 pub fn supported(rule: &str) -> bool {
-    matches!(rule, "tool.hole.drill_or_bore" | "tool.counterbore.bore_mill" | "tool.slot.bore_mill" | "tool.notch.pocket_mill" | "tool.thread_mill" | "tool.thread.tap_or_mill" | "tool.v_channel.v_bit" | "tool.edge_chamfer.chamfer_mill" | "tool.ream" | "requirement.material.group" | "setup.standard_sizes")
+    matches!(rule, "tool.hole.drill_or_bore" | "tool.counterbore.bore_mill" | "tool.slot.bore_mill" | "tool.notch.pocket_mill" | "tool.thread_mill" | "tool.thread.tap_or_mill" | "tool.v_channel.v_bit" | "tool.edge_chamfer.chamfer_mill" | "tool.ream" | "requirement.material.group" | "setup.standard_sizes" | "setup.layout")
 }

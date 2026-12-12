@@ -269,6 +269,23 @@ across, and allocated as a bar is; `stock_size` is then `{"kind": "stated", "siz
 "requested_mm", "in_frame_mm"}`. Stock that does not is not used: the warning says why, and
 the supplied choice is refused against that warning. Flip-and-face is unavailable when the
 stated stock cannot also hold its sacrificial bottom stock, so it never swaps in a bar.
+Several copies of the part from one blank (#194, first part): a supplied decision
+`{"rule":"setup.layout","subject":"part","choice":{"copies":[1,4],"gap_mm":6},"source":"user","reason":"…"}`
+(the page's **Copies** box writes it, the gap 6 mm when not given), 2 to 100 copies as rows ×
+columns. The part is planned once on a blank that holds every copy with the usual margins (the
+stated stock or a standard bar is chosen for the whole layout): columns go along the roughing
+setup's X and rows along its Y, each a part's extent plus the gap from the last. That setup
+records each copy's offset from the part in model coordinates (`copies`, the first
+`[0, 0, 0]`). The job cuts facing, roughing and flats once over the blank, roughing and the
+material check against every copy's surface together, and every other operation on each copy
+in turn before the next (`top-4-holes`, `top-4-holes.copy2`, …), so no tool is changed between
+copies. The copies stay joined by the stock left below them and are freed by hand, as the
+roughing note says. The `setup.layout` decision states the blank, the stock per copy, and the
+clampings and block the part would need planned singly. Only a part cut in one setup is laid
+out: otherwise it is planned singly with a warning, against which the supplied choice is
+refused. Flip-and-face is not offered for a layout. A refusal by camlib of one copy's
+operation leaves that operation out for every copy. The gap must leave room for the cutter
+that finishes the outside walls; a cut into a neighbour is a gouge the simulation finds.
 Plan `stock_size` and clamping `parallels_size` record provenance; the setup sheet
 says “the stock you stated” for stated stock, adds “standard size, not checked against your shop” only to standard sizes;
 computed fallbacks say “not a standard size”.
@@ -671,7 +688,8 @@ This round supports tool IDs for `tool.hole.drill_or_bore`, `tool.counterbore.bo
 `tool.v_channel.v_bit`, and `tool.edge_chamfer.chamfer_mill`, plus the clamping object above,
 `setup.workholding` on subject `part` (candidate ID, checked by `process` after simulation),
 `requirement.material.group` on subject `part` (the stock material's name; see Material),
-and `setup.standard_sizes` on subject `part` (`{"size_mm": [a, b, c]}`, the stock the user states).
+`setup.standard_sizes` on subject `part` (`{"size_mm": [a, b, c]}`, the stock the user states),
+and `setup.layout` on subject `part` (`{"copies": [rows, columns], "gap_mm": g}`, copies from one blank).
 Hole choices may be drills or boring end mills. Every tool passes the same selector keep
 conditions and inputs as the rule. Clearing and follow-roughing tools, spot drills, setup
 order, and all other decisions are not suppliable this round; clearing still uses

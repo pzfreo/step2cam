@@ -11,6 +11,8 @@ The plan says **what** to cut, independent of tools and machine.
   and whole-mm sawn length. A catalog miss keeps the computed size and warns. Stock the user
   states (`Options::stock`, from a supplied `setup.standard_sizes` decision) is used in place
   of the bar when it holds the part with its margins (`stock_size.kind` `stated`).
+  With a layout of copies (`Options::layout`, from a supplied `setup.layout` decision) the
+  stock holds every copy, and the roughing setup lists each copy's offset in `copies` (#194).
 - **Setups**: one per direction a hole must be entered from (`top`, `bottom`, `front`,
   `back`, `left`, `right`). Each setup turns its tool down −Z. The final process output
   records `zero.xy` and `zero.z`: pickup description, feature ids, earlier finishing setup

@@ -25,7 +25,7 @@ function loadLibrary(url) {
 }
 
 let planned = null;
-self.onmessage = async ({ data: { id, name, bytes, library, workholding, material, stock, post, setup } }) => {
+self.onmessage = async ({ data: { id, name, bytes, library, workholding, material, stock, layout, post, setup } }) => {
   if (post) {
     try {
       if (!planned || planned.id !== id) throw new Error("The plan has changed; open the setup again.");
@@ -58,6 +58,10 @@ self.onmessage = async ({ data: { id, name, bytes, library, workholding, materia
     if (material) {
       tools.decisions = [...(tools.decisions || []).filter((d) => !(d.rule.split("@")[0] === "requirement.material.group" && d.subject === "part")),
         { rule: "requirement.material.group", subject: "part", choice: material, source: "user", reason: "the stock material entered on the page" }];
+    }
+    if (layout) {
+      tools.decisions = [...(tools.decisions || []).filter((d) => !(d.rule.split("@")[0] === "setup.layout" && d.subject === "part")),
+        { rule: "setup.layout", subject: "part", choice: layout, source: "user", reason: "the copies entered on the page" }];
     }
     if (stock) {
       tools.decisions = [...(tools.decisions || []).filter((d) => !(d.rule.split("@")[0] === "setup.standard_sizes" && d.subject === "part")),

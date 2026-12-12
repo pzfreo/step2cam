@@ -110,6 +110,7 @@ impl Frame {
             flip_seating: None,
             before_setup: None,
             grip_surface_model: None,
+            copies: None,
         }
     }
 }

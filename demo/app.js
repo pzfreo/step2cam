@@ -1901,6 +1901,20 @@ $("stock-size").addEventListener("change", () => {
   count("stock-size");
   if (openPart) run(openPart.name, openPart.bytes.slice(0), undefined, openPart.workholding);
 });
+// Whether what was typed is a layout of copies, as run() reads it: `1 × 4`, `2x3, 5 mm gap`.
+function copiesLayout(text) {
+  const m = /^\s*(\d+)\s*[×xX*]\s*(\d+)\s*(?:[,;]?\s*(?:gap\s*)?(\d+(?:[.,]\d+)?)\s*(?:mm)?\s*(?:gap)?)?\s*$/i.exec(text);
+  return !!m && Number(m[1]) * Number(m[2]) >= 2 && Number(m[1]) * Number(m[2]) <= 100 && Number(m[1]) >= 1 && Number(m[2]) >= 1;
+}
+// The copies: laid out when the part is planned, so a change plans the open part again.
+$("copies")?.addEventListener("change", () => {
+  const box = $("copies"), text = box.value.trim();
+  box.setCustomValidity?.(text && !copiesLayout(text) ? "Rows × columns, 2 to 100 copies, then the gap in mm: such as 1 × 4, 6 mm gap" : "");
+  box.reportValidity?.();
+  if (text && !copiesLayout(text)) return;
+  count("copies");
+  if (openPart) run(openPart.name, openPart.bytes.slice(0), undefined, openPart.workholding);
+});
 // The stock material: used over the part's PMI, so a change plans the open part again.
 $("stock-material").addEventListener("change", () => {
   count("stock-material");
@@ -1978,8 +1992,9 @@ function run(name, bytes, own, workholding) {
   // The stock material belongs to a part: opening another clears what was entered for the last.
   // What is entered before the first part opens is kept for it.
   if (own !== undefined && openPart) {
-    for (const box of ["stock-material", "stock-size"]) if ($(box)) $(box).value = "";
+    for (const box of ["stock-material", "stock-size", "copies"]) if ($(box)) $(box).value = "";
     $("stock-size")?.setCustomValidity?.("");
+    $("copies")?.setCustomValidity?.("");
   }
   openPart = own === undefined ? { ...openPart, bytes: bytes.slice(0), workholding } : { name, bytes: bytes.slice(0), own, workholding };
   clearInterval(busyTimer);
@@ -1999,7 +2014,11 @@ function run(name, bytes, own, workholding) {
   // a comma between digits is a decimal point (`110,5 × 70 × 20`).
   const sizes = String($("stock-size")?.value ?? "").replace(/mm/gi, " ").replace(/(\d),(?=\d)/g, "$1.").split(/[\s×xX*,;]+/).filter(Boolean).map(Number);
   const stock = sizes.length === 3 && sizes.every((n) => Number.isFinite(n) && n > 0) ? sizes : undefined;
-  worker.postMessage({ id, name, bytes, workholding, material, stock, library: { machine: machine.machine, file: machine.file } }, [bytes]);
+  // Copies from one blank (`1 × 4`, `2x3, 5 mm gap`), or none; the gap is 6 mm if not given.
+  const laid = /^\s*(\d+)\s*[×xX*]\s*(\d+)\s*(?:[,;]?\s*(?:gap\s*)?(\d+(?:[.,]\d+)?)\s*(?:mm)?\s*(?:gap)?)?\s*$/i.exec(String($("copies")?.value ?? ""));
+  const layout = laid && Number(laid[1]) >= 1 && Number(laid[2]) >= 1 && Number(laid[1]) * Number(laid[2]) >= 2 && Number(laid[1]) * Number(laid[2]) <= 100
+    ? { copies: [Number(laid[1]), Number(laid[2])], gap_mm: laid[3] === undefined ? 6 : Number(laid[3].replace(",", ".")) } : undefined;
+  worker.postMessage({ id, name, bytes, workholding, material, stock, layout, library: { machine: machine.machine, file: machine.file } }, [bytes]);
 }
 
 worker.onmessage = ({ data: { id, data, error, progress, post, setup, result } }) => {

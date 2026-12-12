@@ -96,11 +96,22 @@ pub struct Options {
     /// The stock the user states, in mm, its sides in any order: used when it holds the part with
     /// its margins, in place of a standard bar.
     pub stock: Option<[f64; 3]>,
+    /// Several copies of the part from one blank (#194): planned as one clamping of all of them.
+    pub layout: Option<Layout>,
+}
+
+/// Copies of the part laid out on one blank: `rows` across the roughing setup's Y, `columns`
+/// along its X, `gap_mm` of stock between neighbours.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Layout {
+    pub rows: u32,
+    pub columns: u32,
+    pub gap_mm: f64,
 }
 
 impl Default for Options {
     fn default() -> Self {
-        Self { margin: 2., top_stock: 1., bottom_stock: 0., skin: 0.5, stock_width_limit: None, rough_from: "top".into(), stock: None }
+        Self { margin: 2., top_stock: 1., bottom_stock: 0., skin: 0.5, stock_width_limit: None, rough_from: "top".into(), stock: None, layout: None }
     }
 }
 
@@ -250,8 +261,70 @@ pub(crate) fn standard_bar(size: [f64; 3], limit: Option<f64>) -> Option<[f64; 2
         .min_by(|a,b| (a[0]*a[1]).total_cmp(&(b[0]*b[1])).then(a[0].total_cmp(&b[0])))
 }
 
-/// The cam plan for an analysis (and optionally its mesh), as types.
+/// Each copy's offset from the part as planned, in the model's coordinates: `columns` along the
+/// roughing frame's X, `rows` along its Y, each a part's extent plus the gap from the last.
+pub(crate) fn copy_offsets(layout: &Layout, rows: &[[f64; 3]; 3], part_lo: [f64; 3], part_hi: [f64; 3]) -> Vec<[f64; 3]> {
+    let extent = |axis: &[f64; 3]| (0..3).map(|i| axis[i] * (part_hi[i] - part_lo[i])).sum::<f64>().abs();
+    let (px, py) = (extent(&rows[0]) + layout.gap_mm, extent(&rows[1]) + layout.gap_mm);
+    let mut out = vec![];
+    for r in 0..layout.rows {
+        for c in 0..layout.columns {
+            let (dx, dy) = (f64::from(c) * px, f64::from(r) * py);
+            out.push(std::array::from_fn(|i| rp1(dx * rows[0][i] + dy * rows[1][i])));
+        }
+    }
+    out
+}
+
+fn rp1(v: f64) -> f64 { (v * 1e6).round() / 1e6 + 0. }
+
+/// The cam plan for an analysis (and optionally its mesh), as types. With a layout of copies
+/// (`Options::layout`, #194), the part is planned once on a blank that holds them all, and the
+/// roughing setup cuts each copy (`Setup::copies`); a part that needs another setup is planned
+/// singly, and that is said.
 pub fn build(analysis: &Value, mesh: Option<&Value>, options: &Options) -> Result<model::Plan, String> {
+    let Some(layout) = options.layout else { return build_one(analysis, mesh, options) };
+    let single = build_one(analysis, mesh, &Options { layout: None, ..options.clone() })?;
+    let count = layout.rows * layout.columns;
+    let words = format!("{count} copies, {} row{} × {} column{} with {} mm between them",
+        layout.rows, if layout.rows == 1 { "" } else { "s" }, layout.columns, if layout.columns == 1 { "" } else { "s" }, display_position(layout.gap_mm));
+    let cut: Vec<&model::Setup> = single.setups.iter().filter(|s| !s.operations.is_empty()).collect();
+    let others: Vec<String> = cut.iter().filter(|s| s.id != options.rough_from).map(|s| s.id.clone()).collect();
+    let size = |s: &model::Setup| sides([0, 1, 2].map(|i| s.stock.max[i] - s.stock.min[i]));
+    let single_stock = cut.first().map_or_else(|| "—".to_string(), |s| size(s));
+    let single_mm = cut.first().map(|s| [0, 1, 2].map(|i| r(s.stock.max[i] - s.stock.min[i])));
+    let clampings = cut.len();
+    if !others.is_empty() {
+        let mut plan = single;
+        let mut trace = Trace::take_plan(&mut plan);
+        trace.warn("setup.layout", "part", format!("the layout of {words} is not used: the part also needs the {} setup{}, and copies are planned only for a part cut in one setup; it is planned singly", listed(&others), if others.len() == 1 { "" } else { "s" }), json!({"chosen": null}));
+        trace.store_plan(&mut plan);
+        return Ok(plan);
+    }
+    let mut plan = build_one(analysis, mesh, options)?;
+    let part = plan.part.clone().ok_or("the plan has no part bounds")?;
+    let rows = rows_of(&options.rough_from);
+    let offsets = copy_offsets(&layout, &rows, part.min, part.max);
+    let setup = plan.setups.iter_mut().find(|s| s.id == options.rough_from).ok_or("the layout's setup is not in the plan")?;
+    let pitch = |axis: usize| (0..3).map(|i| rows[axis][i] * (part.max[i] - part.min[i])).sum::<f64>().abs() + layout.gap_mm;
+    let along = match (layout.columns > 1, layout.rows > 1) {
+        (true, true) => format!("every {} mm along X and {} mm along Y", display_position(pitch(0)), display_position(pitch(1))),
+        (true, false) => format!("every {} mm along X", display_position(pitch(0))),
+        _ => format!("every {} mm along Y", display_position(pitch(1))),
+    };
+    let volume = |s: &model::Setup| (0..3).map(|i| s.stock.max[i] - s.stock.min[i]).product::<f64>() / 1000.;
+    let per_copy = volume(setup) / f64::from(count);
+    let single_volume = single_mm.map_or(0., |m| m.iter().product::<f64>() / 1000.);
+    let says = format!("{words} ({along}), cut in one clamping from one {} mm blank, about {} cm³ of stock a copy: each operation is cut on every copy before the next, so no tool is changed between copies, and the copies stay joined by the stock below them until they are broken out. Planned singly, each would be cut in {} clamping{} from its own {single_stock} mm block, about {} cm³: {} clamping{} for the {count}",
+        size(setup), display_position(per_copy.round()), clampings, if clampings == 1 { "" } else { "s" }, display_position(single_volume.round()), count as usize * clampings, if count as usize * clampings == 1 { "" } else { "s" });
+    setup.copies = Some(offsets.clone());
+    let mut trace = Trace::take_plan(&mut plan);
+    trace.decide("setup.layout", "part", "chosen", &says, json!({"chosen": {"rows": layout.rows, "columns": layout.columns, "gap_mm": layout.gap_mm, "offsets_mm": offsets, "single": {"clampings": clampings, "stock_mm": single_mm}}}));
+    trace.store_plan(&mut plan);
+    Ok(plan)
+}
+
+fn build_one(analysis: &Value, mesh: Option<&Value>, options: &Options) -> Result<model::Plan, String> {
     if analysis.get("features").is_none() || analysis.get("dimensioning").is_none() {
         return Err("not a specify-pmi analysis".into());
     }
@@ -277,7 +350,16 @@ pub fn build(analysis: &Value, mesh: Option<&Value>, options: &Options) -> Resul
     // The stock is the part's box grown by the margins: top and bottom along the rough-from
     // direction, the margin across it.
     let up = rows_of(rough_from)[2];
+    // With copies, the stock holds every one of them.
     let (mut stock_lo, mut stock_hi) = (part_lo, part_hi);
+    if let Some(layout) = &options.layout {
+        for o in copy_offsets(layout, &rows_of(rough_from), part_lo, part_hi) {
+            for i in 0..3 {
+                stock_lo[i] = stock_lo[i].min(part_lo[i] + o[i]);
+                stock_hi[i] = stock_hi[i].max(part_hi[i] + o[i]);
+            }
+        }
+    }
     for i in 0..3 {
         let (grow_lo, grow_hi) = if up[i] > 0.5 {
             (options.bottom_stock, options.top_stock)
