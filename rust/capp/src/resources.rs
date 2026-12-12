@@ -235,7 +235,8 @@ impl<'a> Library<'a> {
                     || tool.get("flute_style").is_some_and(|v| !matches!(v.as_str(), Some("straight" | "spiral_flute" | "spiral_point"))) {
                     return Err(format!("tool {name}: invalid tap type, hand, chamfer form or flute style"));
                 }
-                if tool.get("feed_mm_min").is_some() || tool["cutting_data"].as_object().is_some_and(|g| g.values().any(|v| v.get("feed_mm_min").is_some())) {
+                const FEEDS: [&str; 3] = ["feed_mm_min", "feed_per_tooth_mm", "feed_per_rev_mm"];
+                if FEEDS.iter().any(|k| tool.get(*k).is_some()) || tool["cutting_data"].as_object().is_some_and(|g| g.values().any(|v| FEEDS.iter().any(|k| v.get(*k).is_some()))) {
                     return Err(format!("tool {name}: tap feed is derived from pitch × rpm"));
                 }
             }

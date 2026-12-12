@@ -377,9 +377,10 @@ fn process_planned(analysis: &Value, mesh: &Value, library: &Value, mut planned:
                 started = None;
                 continue;
             }
-            let grip_rule=capp::trace::cite("machine.grip_vs_cut");
+            // Advisory warnings (the grip against the cut, the spindle's power) are not why it fell back.
+            let advisory=[capp::trace::cite("machine.grip_vs_cut"), capp::trace::cite("machine.spindle.power")];
             let reason=plan.warnings.iter().map(String::as_str)
-                .filter(|w| !plan.decisions.iter().flatten().any(|d| d["rule"]==grip_rule && d["outcome"]=="warning" && d["says"]==*w))
+                .filter(|w| !plan.decisions.iter().flatten().any(|d| advisory.iter().any(|a| d["rule"]==a.as_str()) && d["outcome"]=="warning" && d["says"]==*w))
                 .filter(|w|w.starts_with(&format!("setup {}", bottom.id)) || w.starts_with(&format!("{}-", bottom.id)) || w.contains("wall_finish")).collect::<Vec<_>>().join("; ");
             #[cfg(target_arch = "wasm32")]
             progress::emit(json!({"stage":"replanning", "title":"Replanning without the flip"}));

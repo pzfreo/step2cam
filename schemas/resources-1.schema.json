@@ -273,6 +273,21 @@
           "type": "number",
           "exclusiveMinimum": 0
          },
+         "cutting_speed_m_min": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Cutting speed vc in m/min, the tool maker's for this group: the spindle speed is calculated from it (tool.cutting_data.calculated)."
+         },
+         "feed_per_tooth_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Feed per tooth fz in mm, the tool maker's for this group: the feed is calculated from it (needs flutes), at this feed per tooth with no allowance for chip thinning."
+         },
+         "feed_per_rev_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Feed per revolution f in mm (drills, reamers), the tool maker's for this group: the feed is calculated from it."
+         },
          "plunge_mm_min": {
           "type": "number",
           "exclusiveMinimum": 0
@@ -482,6 +497,21 @@
          "spindle_rpm": {
           "type": "number",
           "exclusiveMinimum": 0
+         },
+         "cutting_speed_m_min": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Cutting speed vc in m/min, the tool maker's for this group: the spindle speed is calculated from it (tool.cutting_data.calculated)."
+         },
+         "feed_per_tooth_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Feed per tooth fz in mm, the tool maker's for this group: the feed is calculated from it (needs flutes), at this feed per tooth with no allowance for chip thinning."
+         },
+         "feed_per_rev_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Feed per revolution f in mm (drills, reamers), the tool maker's for this group: the feed is calculated from it."
          },
          "plunge_mm_min": {
           "type": "number",
@@ -734,6 +764,21 @@
           "type": "number",
           "exclusiveMinimum": 0
          },
+         "cutting_speed_m_min": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Cutting speed vc in m/min, the tool maker's for this group: the spindle speed is calculated from it (tool.cutting_data.calculated)."
+         },
+         "feed_per_tooth_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Feed per tooth fz in mm, the tool maker's for this group: the feed is calculated from it (needs flutes), at this feed per tooth with no allowance for chip thinning."
+         },
+         "feed_per_rev_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Feed per revolution f in mm (drills, reamers), the tool maker's for this group: the feed is calculated from it."
+         },
          "plunge_mm_min": {
           "type": "number",
           "exclusiveMinimum": 0
@@ -955,6 +1000,21 @@
           "type": "number",
           "exclusiveMinimum": 0
          },
+         "cutting_speed_m_min": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Cutting speed vc in m/min, the tool maker's for this group: the spindle speed is calculated from it (tool.cutting_data.calculated)."
+         },
+         "feed_per_tooth_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Feed per tooth fz in mm, the tool maker's for this group: the feed is calculated from it (needs flutes), at this feed per tooth with no allowance for chip thinning."
+         },
+         "feed_per_rev_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Feed per revolution f in mm (drills, reamers), the tool maker's for this group: the feed is calculated from it."
+         },
          "plunge_mm_min": {
           "type": "number",
           "exclusiveMinimum": 0
@@ -1145,6 +1205,21 @@
          "spindle_rpm": {
           "type": "number",
           "exclusiveMinimum": 0
+         },
+         "cutting_speed_m_min": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Cutting speed vc in m/min, the tool maker's for this group: the spindle speed is calculated from it (tool.cutting_data.calculated)."
+         },
+         "feed_per_tooth_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Feed per tooth fz in mm, the tool maker's for this group: the feed is calculated from it (needs flutes), at this feed per tooth with no allowance for chip thinning."
+         },
+         "feed_per_rev_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Feed per revolution f in mm (drills, reamers), the tool maker's for this group: the feed is calculated from it."
          },
          "plunge_mm_min": {
           "type": "number",
@@ -1391,7 +1466,8 @@
          "spindle_rpm": {
           "type": "number",
           "exclusiveMinimum": 0
-         }
+         },
+         "cutting_speed_m_min": {"type": "number", "exclusiveMinimum": 0, "description": "Cutting speed vc in m/min, the tool maker's for this group: the spindle speed is calculated from it (tool.cutting_data.calculated); the feed is still pitch × rpm."}
         },
         "additionalProperties": false
        }
@@ -1559,6 +1635,21 @@
          "spindle_rpm": {
           "type": "number",
           "exclusiveMinimum": 0
+         },
+         "cutting_speed_m_min": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Cutting speed vc in m/min, the tool maker's for this group: the spindle speed is calculated from it (tool.cutting_data.calculated)."
+         },
+         "feed_per_tooth_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Feed per tooth fz in mm, the tool maker's for this group: the feed is calculated from it (needs flutes), at this feed per tooth with no allowance for chip thinning."
+         },
+         "feed_per_rev_mm": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Feed per revolution f in mm (drills, reamers), the tool maker's for this group: the feed is calculated from it."
          },
          "plunge_mm_min": {
           "type": "number",

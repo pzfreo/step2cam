@@ -124,7 +124,7 @@ fn assembly(spec: &Value) -> Result<Value, String> {
 fn cutting_data(tool: &Value, technology: Technology) -> Value {
     let mut out = tool.clone();
     for (key, value) in technology.into_iter().flatten() {
-        if key != "source" {
+        if key != "source" && key != "calculated" {
             out[key.as_str()] = value.clone();
         }
     }

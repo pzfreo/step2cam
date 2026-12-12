@@ -97,6 +97,27 @@ on purpose.
   thread mills `min_pitch_mm`/`max_pitch_mm` (the pitches the tooth suits), `radial_passes`
   (default 2) and `spring_passes` (default 1).
 
+  **Calculated speeds and feeds** (#38). A tool's `cutting_data` for a material group may state
+  what the tool maker gives for that group, in place of `spindle_rpm` and `feed_mm_min`:
+  `cutting_speed_m_min` (vc), and `feed_per_tooth_mm` (fz) or, for drills and reamers,
+  `feed_per_rev_mm`. These go only in a group, not at the tool's own level. The tool's own
+  `spindle_rpm` and `feed_mm_min` are still needed, for a material in no group or one it
+  states nothing for. step2cam then calculates n = 1000·vc/(π·D), from the tool's nominal
+  diameter (for a chamfer mill or spot drill the diameter where it cuts is smaller), and
+  vf = fz·z·n (or f·n), at the stated fz: no allowance is made for chip thinning. On a
+  circular path (thread milling; a hole or counterbore bored helically with an end mill) the
+  feed is at the cutting edge, so the tool's centre is fed at vf × (hole ⌀ − tool ⌀)/hole ⌀.
+  The feed per tooth needs `flutes` stated: the default flute count is not used for it. A
+  `spindle_rpm` or `feed_mm_min` stated outright in the same group is used over a calculated
+  one, and the trace says so. Where only the speed is calculated, the stated feed and plunge
+  are scaled with it, so each tooth takes the same chip. A tap's feed is always pitch × rpm:
+  only its speed is calculated, and a feed per tooth or per rev on a tap is refused.
+  The speed is still capped at the spindle's top (`machine.spindle.max_rpm`). step2cam
+  supplies no cutting data of its own: these are the shop's inputs. Where the machine states
+  `spindle.power_kw` and the material is aluminium (the only one with a cutting-force
+  reference), facing (taken at the full diameter), slots and notches that would need more
+  power are warned of (`machine.spindle.power`), with the deepest pass that would fit.
+
   Drilling through 3×D uses one plunge; deeper holes use full-retract pecks of 0.5×D,
   capped by a positive `peck_mm`. Above 5×D, a plan warning and linked trace note name
   the hole and its depth/D ratio: deep-hole drilling (pilot plus deep-hole drill) is not
