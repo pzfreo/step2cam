@@ -52,6 +52,12 @@ on purpose.
   - `spindle.max_rpm`: faster cutting data run at that speed, the feeds scaled to match;
   - `spindle.max_tool_diameter_mm`: a tool with a wider shank is never chosen;
   - `tool_changer`: its `pockets` (a setup needing more tools is flagged), or `"kind": "manual"`.
+  - `setup_repeatability_mm`: how closely, in mm, the part's position holds when it is
+    re-zeroed between setups (a flip or a new seating), as you have measured it. step2cam
+    supplies no figure. A position tolerance whose hole and datum faces are cut in different
+    setups is checked against it: the tolerance allows half its value off true position, and
+    a re-zero that holds more than that is warned of (`setup.tolerance_across_setups`, #184).
+    Without it, every such split is warned of as not checked. The plan is not changed.
 
   `spindle.collet_change: "manual"` adds a setup warning when selected tools have
   different shank sizes, independently of the tool changer; it does not alter tool choice.

@@ -383,6 +383,7 @@ pub fn build(analysis: &Value, mesh: Option<&Value>, options: &Options) -> Resul
     let reamed = reamable(analysis, &fitted, &asked);
     not_acted_on(analysis, &reamed, &mut trace);
     face_finishes(analysis, &mut trace);
+    positions_across_setups(analysis, &mut trace);
     if mesh.is_none() {
         trace.warn("process.no_mesh_checks", "part", "no mesh: hole approaches and what lies beyond through holes were not checked against the part".to_string(), json!({}));
     }

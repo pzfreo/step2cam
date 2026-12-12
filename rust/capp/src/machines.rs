@@ -6,6 +6,8 @@
 //! - `spindle.max_rpm`: cutting data above it are capped, the feeds scaled to keep the chip;
 //! - `spindle.max_tool_diameter_mm`: a tool whose shank is wider is never chosen
 //!   (`resources::Library`);
+//! - `setup_repeatability_mm`: how closely a re-zero between setups holds, so a position
+//!   tolerance split across setups is checked against it (`across_setups`);
 //! - `tool_changer`: `pockets`, so a setup needing more tools is flagged; `kind: "manual"` means
 //!   every change is by hand.
 //!
