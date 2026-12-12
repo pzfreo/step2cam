@@ -247,10 +247,15 @@
  "$defs": {
   "tolerance_face": {
    "type": "object",
-   "description": "A face of a tolerance or a datum: with the feature that contains it, or a plane's outward normal and centroid in model coordinates.",
-   "required": ["face"],
+   "description": "A face of a tolerance or a datum: the features that contain it (those operations name first), and for a plane its outward normal and centroid in model coordinates.",
+   "required": ["face", "features"],
    "additionalProperties": false,
-   "properties": {"face": {"type": "integer"}, "feature": {"type": "string"}, "diameter": {"type": ["number", "null"]}, "normal": {"type": ["array", "null"], "items": {"type": "number"}}, "point": {"type": ["array", "null"], "items": {"type": "number"}}}
+   "properties": {
+    "face": {"type": "integer"},
+    "features": {"type": "array", "items": {"type": "object", "required": ["id", "family", "diameter"], "additionalProperties": false, "properties": {"id": {"type": "string"}, "family": {"type": ["string", "null"]}, "diameter": {"type": ["number", "null"]}}}},
+    "normal": {"type": ["array", "null"], "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+    "point": {"type": ["array", "null"], "items": {"type": "number"}, "minItems": 3, "maxItems": 3}
+   }
   },
   "grip_move": {
    "type": "object",
@@ -2824,7 +2829,7 @@
     },
     "tolerance": {
      "type": "object",
-     "description": "setup.tolerance_across_setups, as planned: a position tolerance the PMI states, the faces it is on and its datums' faces, so the setups that cut them can be found once tools are chosen.",
+     "description": "setup.tolerance_across_setups, as planned: a position tolerance the PMI states, the faces it is on and its datums' faces, so the setups that cut them can be found once tools are chosen (and found again each time the plan is finished).",
      "required": ["base", "value", "on", "datums"],
      "additionalProperties": false,
      "properties": {

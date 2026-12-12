@@ -1753,7 +1753,7 @@
     "setup_repeatability_mm": {
      "type": "number",
      "exclusiveMinimum": 0,
-     "description": "How closely, in mm, the part's position holds when it is re-zeroed between setups (a flip or a new seating), as the shop has measured it. A position tolerance whose feature and datums are cut in different setups is checked against it (setup.tolerance_across_setups); without it, such a split is warned of as not checked."
+     "description": "How far, in mm, a re-zero between setups (a flip or a new seating) can move the part's position, as the shop has measured it: the radial offset (a figure measured per axis × √2). A position tolerance whose feature and datums are cut in different setups is checked against it (setup.tolerance_across_setups); without it, such a split is warned of as not checked."
     },
     "spindle": {
      "type": "object",

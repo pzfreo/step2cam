@@ -1092,10 +1092,16 @@ fn describe_face_finishes(plan: &Plan, library: &Value, trace: &mut Trace) {
     }
 }
 
-/// The setup that cuts a plane face, and how, in words: faced, finished as a flat, or finished
-/// with an outside wall. `None` when no tooled pass is planned on it.
+/// The first setup that cuts a plane face, and how, in words (`plane_cuts`).
 pub(crate) fn plane_cut_by(plan: &Plan, face: u64, normal: [f64; 3], point: [f64; 3]) -> Option<(String, String)> {
+    plane_cuts(plan, face, normal, point).into_iter().next()
+}
+
+/// Every setup that cuts a plane face, in order, and how, in words: faced, finished as a flat,
+/// or finished with an outside wall. Empty when no tooled pass is planned on it.
+pub(crate) fn plane_cuts(plan: &Plan, face: u64, normal: [f64; 3], point: [f64; 3]) -> Vec<(String, String)> {
     let tool = |op: &Operation| op.tool.clone().flatten();
+    let mut found = vec![];
     for setup in &plan.setups {
         let (Some(rotation), Some(origin)) = (setup.rotation, setup.origin_model) else { continue };
         let row = |i: usize, p: [f64; 3]| (0..3).map(|j| f64::from(rotation[i][j]) * p[j]).sum::<f64>();
@@ -1119,9 +1125,9 @@ pub(crate) fn plane_cut_by(plan: &Plan, face: u64, normal: [f64; 3], point: [f64
         } else {
             None
         };
-        if let Some(words) = by { return Some((setup.id.clone(), words)) }
+        if let Some(words) = by { found.push((setup.id.clone(), words)) }
     }
-    None
+    found
 }
 
 /// Whether a point lies on a straight segment of a closed outline (`[x, y, bulge]` vertices).

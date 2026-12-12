@@ -52,8 +52,9 @@ on purpose.
   - `spindle.max_rpm`: faster cutting data run at that speed, the feeds scaled to match;
   - `spindle.max_tool_diameter_mm`: a tool with a wider shank is never chosen;
   - `tool_changer`: its `pockets` (a setup needing more tools is flagged), or `"kind": "manual"`.
-  - `setup_repeatability_mm`: how closely, in mm, the part's position holds when it is
-    re-zeroed between setups (a flip or a new seating), as you have measured it. step2cam
+  - `setup_repeatability_mm`: how far, in mm, a re-zero between setups (a flip or a new
+    seating) can move the part's position: the radial offset, so for a figure measured per axis
+    give it × 1.41. Your own measured figure: step2cam
     supplies no figure. A position tolerance whose hole and datum faces are cut in different
     setups is checked against it: the tolerance allows half its value off true position, and
     a re-zero that holds more than that is warned of (`setup.tolerance_across_setups`, #184).

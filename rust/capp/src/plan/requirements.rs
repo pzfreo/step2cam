@@ -232,18 +232,18 @@ pub(super) fn positions_across_setups(analysis: &Value, trace: &mut Trace) {
     let existing: Vec<&Value> = analysis["existing"].as_array().into_iter().flatten().collect();
     let features: Vec<&Value> = analysis["features"].as_array().into_iter().flatten().filter(|f| f["family"] != "hole_patterns").collect();
     let faces_of = |v: &Value| -> Vec<u64> { v["faces"].as_array().into_iter().flatten().filter_map(Value::as_u64).collect() };
+    // Families an operation names first; fillets, blends and the like last.
+    let rank = |family: &str| ["holes", "slots", "pockets", "v_channels", "step_levels", "section_recesses"].iter().position(|f| *f == family).unwrap_or(9);
     let refer = |face: u64| -> Value {
-        if let Some(feature) = features.iter().find(|f| faces_of(f).contains(&face)) {
-            return json!({"face": face, "feature": feature["id"], "diameter": feature["record"]["diameter"]});
+        let mut owners: Vec<&&Value> = features.iter().filter(|f| faces_of(f).contains(&face)).collect();
+        owners.sort_by_key(|f| rank(f["family"].as_str().unwrap_or_default()));
+        let owners: Vec<Value> = owners.iter().map(|f| json!({"id": f["id"], "family": f["family"], "diameter": f["record"]["diameter"]})).collect();
+        let mut out = json!({"face": face, "features": owners});
+        if let Some(f) = analysis["faces"].as_array().and_then(|all| all.iter().find(|f| f["id"].as_u64() == Some(face))).filter(|f| f["kind"] == "plane") {
+            out["normal"] = if f["direction"].is_array() { f["direction"].clone() } else { f["plane"]["normal"].clone() };
+            out["point"] = if f["centroid"].is_array() { f["centroid"].clone() } else { f["plane"]["point"].clone() };
         }
-        match analysis["faces"].as_array().and_then(|all| all.iter().find(|f| f["id"].as_u64() == Some(face))).filter(|f| f["kind"] == "plane") {
-            Some(f) => {
-                let normal = if f["direction"].is_array() { &f["direction"] } else { &f["plane"]["normal"] };
-                let point = if f["centroid"].is_array() { &f["centroid"] } else { &f["plane"]["point"] };
-                json!({"face": face, "normal": normal, "point": point})
-            }
-            None => json!({"face": face}),
-        }
+        out
     };
     for item in existing.iter().filter(|i| i["kind"] == "geometric_tolerance" && i["type"] == "Position") {
         let (Some(value), Some(datums)) = (item["value"].as_f64().filter(|v| *v > 0.), item["datums"].as_array().filter(|d| !d.is_empty())) else { continue };
@@ -257,7 +257,8 @@ pub(super) fn positions_across_setups(analysis: &Value, trace: &mut Trace) {
         let sign = if item["diametral"] == true { "⌀" } else { "" };
         let base = format!("position {sign}{} to {}", display_position(value), letters.join(" "));
         let requirements: Vec<String> = item["number"].as_u64().map(|n| format!("pmi:#{n}")).into_iter().collect();
-        let ids: Vec<&str> = on.iter().filter_map(|f| f["feature"].as_str()).collect();
+        let mut ids: Vec<&str> = on.iter().filter_map(|f| f["features"][0]["id"].as_str()).collect();
+        ids.dedup();
         trace.decide("setup.tolerance_across_setups", "part", "planned", &format!("{base}: whether it and its datums are cut in one setup is checked once the tools are chosen"), json!({
             "features": ids, "requirements": requirements,
             "tolerance": {"base": base, "value": value, "on": on, "datums": datum_faces},
