@@ -304,7 +304,7 @@ pub fn build(analysis: &Value, mesh: Option<&Value>, options: &Options) -> Resul
     let mut plan = build_one(analysis, mesh, options)?;
     let part = plan.part.clone().ok_or("the plan has no part bounds")?;
     let rows = rows_of(&options.rough_from);
-    let offsets = copy_offsets(&layout, &rows, part.min, part.max);
+    let offsets = copy_offsets(&layout, rows, part.min, part.max);
     let setup = plan.setups.iter_mut().find(|s| s.id == options.rough_from).ok_or("the layout's setup is not in the plan")?;
     let pitch = |axis: usize| (0..3).map(|i| rows[axis][i] * (part.max[i] - part.min[i])).sum::<f64>().abs() + layout.gap_mm;
     let along = match (layout.columns > 1, layout.rows > 1) {
@@ -353,7 +353,7 @@ fn build_one(analysis: &Value, mesh: Option<&Value>, options: &Options) -> Resul
     // With copies, the stock holds every one of them.
     let (mut stock_lo, mut stock_hi) = (part_lo, part_hi);
     if let Some(layout) = &options.layout {
-        for o in copy_offsets(layout, &rows_of(rough_from), part_lo, part_hi) {
+        for o in copy_offsets(layout, rows_of(rough_from), part_lo, part_hi) {
             for i in 0..3 {
                 stock_lo[i] = stock_lo[i].min(part_lo[i] + o[i]);
                 stock_hi[i] = stock_hi[i].max(part_hi[i] + o[i]);
