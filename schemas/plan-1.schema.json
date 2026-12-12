@@ -245,6 +245,18 @@
  },
  "additionalProperties": false,
  "$defs": {
+  "tolerance_face": {
+   "type": "object",
+   "description": "A face of a tolerance or a datum: the features that contain it (those operations name first), and for a plane its outward normal and centroid in model coordinates.",
+   "required": ["face", "features"],
+   "additionalProperties": false,
+   "properties": {
+    "face": {"type": "integer"},
+    "features": {"type": "array", "items": {"type": "object", "required": ["id", "family", "diameter"], "additionalProperties": false, "properties": {"id": {"type": "string"}, "family": {"type": ["string", "null"]}, "diameter": {"type": ["number", "null"]}}}},
+    "normal": {"type": ["array", "null"], "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+    "point": {"type": ["array", "null"], "items": {"type": "number"}, "minItems": 3, "maxItems": 3}
+   }
+  },
   "grip_move": {
    "type": "object",
    "required": ["cutting_force_n", "axial_depth_mm", "radial_width_mm", "feed_mm_min", "spindle_rpm", "flutes", "diameter_mm", "position_mm", "motion_id", "cell_size_mm"],
@@ -2814,6 +2826,23 @@
       "planes": {"type": "array", "description": "Plane faces, by outward normal and centroid in model coordinates.", "items": {"type": "object", "required": ["face", "normal", "point"], "additionalProperties": false, "properties": {"face": {"type": "integer"}, "normal": {"type": ["array", "null"], "items": {"type": "number"}}, "point": {"type": ["array", "null"], "items": {"type": "number"}}}}},
       "faces": {"type": "array", "description": "Other faces: neither a hole's nor a plane.", "items": {"type": "integer"}}
      }
+    },
+    "tolerance": {
+     "type": "object",
+     "description": "setup.tolerance_across_setups, as planned: a position tolerance the PMI states, the faces it is on and its datums' faces, so the setups that cut them can be found once tools are chosen (and found again each time the plan is finished).",
+     "required": ["base", "value", "on", "datums"],
+     "additionalProperties": false,
+     "properties": {
+      "base": {"type": "string", "description": "The tolerance in words: position ⌀0.05 to A B C."},
+      "value": {"type": "number"},
+      "on": {"type": "array", "items": {"$ref": "#/$defs/tolerance_face"}},
+      "datums": {"type": "array", "items": {"type": "object", "required": ["letter", "faces"], "additionalProperties": false, "properties": {"letter": {"type": "string"}, "faces": {"type": "array", "items": {"$ref": "#/$defs/tolerance_face"}}}}}
+     }
+    },
+    "setups": {
+     "type": "array",
+     "items": {"type": "string"},
+     "description": "setup.tolerance_across_setups: the setups that cut the tolerance's faces and its datums', in the order they are cut."
     },
     "zero": {
      "enum": [

@@ -98,6 +98,9 @@ pub fn normalize(data: &Value) -> Result<Cow<'_, Value>, String> {
     workholding_option(data)?;
     Settings::new(data)?;
     for machine in data["machines"].as_array().into_iter().flatten() {
+        if let Some(value) = machine.get("setup_repeatability_mm") && !value.as_f64().is_some_and(|n| n.is_finite() && n > 0.) {
+            return Err("machine setup_repeatability_mm must be positive and finite".into());
+        }
         for vise in machine["workholding"].as_array().into_iter().flatten().filter(|v| v["kind"] == "vise") {
             if let Some(side) = vise.get("fixed_jaw") && !matches!(side.as_str(), Some("x.min" | "x.max" | "y.min" | "y.max")) {
                 return Err("vise fixed_jaw must be x.min, x.max, y.min or y.max in setup axes".into());

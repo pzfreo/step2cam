@@ -197,6 +197,9 @@ fn notches_slots_and_the_v_channel_get_tools_that_fit() {
         "setup top: 1.8 mm V-channel: its walls are left up to 0.034 mm thick at the top by vb60, a 60° bit in the 61.9275° channel",
         // This library has no spot drill for the ⌀10 hole: its spot drilling is left out.
         "setup top: 1 hole drilled without spotting: no usable spot drill: needs a spot drill of at least ⌀10.0, point angle at least 118.0° and under 180°, with flutes and stickout reaching 1.01 mm plus the spot point depth",
+        // The ⌀2.5 side holes are drilled in the front setup, their datums B and C in the top one
+        // (setup.tolerance_across_setups): this library states no re-zero repeatability.
+        "position ⌀0.2 to A B C on the 2 ⌀2.5 holes (faces 48 and 49): datum B (face 0) and datum C (face 5) in the top setup, the holes in the front setup, so it relies on the re-zero between the two setups; the machine states no setup_repeatability_mm, so whether a re-zero keeps it within the 0.1 mm off true position it allows is not checked; datum A (face 4): no pass that cuts it was found, so it is not checked",
         // The ordinary setup leaves a web: no completely finished side-face pair
         // establishes the front pickup, so M10 must warn rather than invent one.
         "setup front: no usable finished feature to locate X/Y; re-zero on the stock edge; frame retained",

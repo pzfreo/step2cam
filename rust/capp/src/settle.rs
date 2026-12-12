@@ -85,6 +85,7 @@ fn finish_with(plan: &mut Plan, library: &Value, exclusions: &[Exclusion], trace
     resolve_with(plan, library, trace)?;
     leave_out_untooled(plan, trace);
     describe_face_finishes(plan, library, trace);
+    crate::across_setups::check(plan, library, trace);
     crate::grip_force::check(plan, library, trace);
     crate::clamping_history::check(plan, &Library::new(library)?, trace);
     crate::machines::check_changer_with(plan, library, trace);
@@ -1076,32 +1077,7 @@ fn describe_face_finishes(plan: &Plan, library: &Value, trace: &mut Trace) {
                 done.push(format!("face {face}'s position is not known, so what cuts it is not worked out"));
                 continue;
             };
-            let mut by = None;
-            for setup in &plan.setups {
-                let (Some(rotation), Some(origin)) = (setup.rotation, setup.origin_model) else { continue };
-                let row = |i: usize, p: [f64; 3]| (0..3).map(|j| f64::from(rotation[i][j]) * p[j]).sum::<f64>();
-                let at_part = [point[0] - origin[0], point[1] - origin[1], point[2] - origin[2]];
-                let (x, y, z) = (row(0, at_part), row(1, at_part), row(2, at_part));
-                let up = row(2, normal);
-                let tooled = setup.operations.iter().filter(|o| tool(o).is_some());
-                by = if (up - 1.).abs() <= 1e-6 {
-                    let at = |level: f64| (level - z).abs() <= 0.01;
-                    tooled.into_iter().find_map(|o| match &o.cut {
-                        Cut::Facing { floor_z } if at(*floor_z) => Some(format!("face {face} is faced in the {} setup", setup.id)),
-                        Cut::Flats { levels, .. } if levels.iter().any(|l| at(*l)) => Some(format!("face {face} is finished as a flat in the {} setup", setup.id)),
-                        _ => None,
-                    })
-                } else if up.abs() <= 1e-6 {
-                    // A side face: on a straight run of an outside wall's outline, above its floor.
-                    tooled.into_iter().find_map(|o| match &o.cut {
-                        Cut::WallFinish(w) if z > w.floor_z && on_outline(&w.outer, (x, y)) => Some(format!("face {face} is finished with the outside wall in the {} setup", setup.id)),
-                        _ => None,
-                    })
-                } else {
-                    None
-                };
-                if by.is_some() { break }
-            }
+            let by = plane_cut_by(plan, face, normal, point).map(|(_, words)| words);
             done.push(by.unwrap_or_else(|| format!("no facing, flat or wall pass is planned on face {face}")));
         }
         for face in detail["faces"].as_array().into_iter().flatten().filter_map(Value::as_u64) {
@@ -1114,6 +1090,44 @@ fn describe_face_finishes(plan: &Plan, library: &Value, trace: &mut Trace) {
         }
         trace.decisions[n]["says"] = json!(says);
     }
+}
+
+/// The first setup that cuts a plane face, and how, in words (`plane_cuts`).
+pub(crate) fn plane_cut_by(plan: &Plan, face: u64, normal: [f64; 3], point: [f64; 3]) -> Option<(String, String)> {
+    plane_cuts(plan, face, normal, point).into_iter().next()
+}
+
+/// Every setup that cuts a plane face, in order, and how, in words: faced, finished as a flat,
+/// or finished with an outside wall. Empty when no tooled pass is planned on it.
+pub(crate) fn plane_cuts(plan: &Plan, face: u64, normal: [f64; 3], point: [f64; 3]) -> Vec<(String, String)> {
+    let tool = |op: &Operation| op.tool.clone().flatten();
+    let mut found = vec![];
+    for setup in &plan.setups {
+        let (Some(rotation), Some(origin)) = (setup.rotation, setup.origin_model) else { continue };
+        let row = |i: usize, p: [f64; 3]| (0..3).map(|j| f64::from(rotation[i][j]) * p[j]).sum::<f64>();
+        let at_part = [point[0] - origin[0], point[1] - origin[1], point[2] - origin[2]];
+        let (x, y, z) = (row(0, at_part), row(1, at_part), row(2, at_part));
+        let up = row(2, normal);
+        let tooled = setup.operations.iter().filter(|o| tool(o).is_some());
+        let by = if (up - 1.).abs() <= 1e-6 {
+            let at = |level: f64| (level - z).abs() <= 0.01;
+            tooled.into_iter().find_map(|o| match &o.cut {
+                Cut::Facing { floor_z } if at(*floor_z) => Some(format!("face {face} is faced in the {} setup", setup.id)),
+                Cut::Flats { levels, .. } if levels.iter().any(|l| at(*l)) => Some(format!("face {face} is finished as a flat in the {} setup", setup.id)),
+                _ => None,
+            })
+        } else if up.abs() <= 1e-6 {
+            // A side face: on a straight run of an outside wall's outline, above its floor.
+            tooled.into_iter().find_map(|o| match &o.cut {
+                Cut::WallFinish(w) if z > w.floor_z && on_outline(&w.outer, (x, y)) => Some(format!("face {face} is finished with the outside wall in the {} setup", setup.id)),
+                _ => None,
+            })
+        } else {
+            None
+        };
+        if let Some(words) = by { found.push((setup.id.clone(), words)) }
+    }
+    found
 }
 
 /// Whether a point lies on a straight segment of a closed outline (`[x, y, bulge]` vertices).
