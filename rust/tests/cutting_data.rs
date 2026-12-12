@@ -1,5 +1,6 @@
 //! Spindle speed and feed calculated from the cutting speed and feed the shop states for a tool
 //! (tool.cutting_data.calculated), and the spindle power a pass needs (machine.spindle.power).
+mod common;
 use serde_json::{Value, json};
 use std::{fs, path::PathBuf};
 
@@ -48,23 +49,89 @@ fn said<'a>(plan: &'a Value, op: &Value, rule: &str) -> Vec<&'a str> {
 fn speed_and_feed_are_calculated_from_the_cutting_speed_and_feed_per_tooth() {
     let plan = finished(&library(json!({"cutting_speed_m_min": 150, "feed_per_tooth_mm": 0.04})));
     let op = facing(&plan);
-    // n = 1000 × 150/(π × 6) = 7958 rpm. Facing steps over 2.5 mm, under half of ⌀6: the chip
-    // thins, so fz is raised to 0.04/√(1 − (1 − 5/6)²) = 0.0406; vf = 0.0406 × 3 × 7958 = 969.
+    // n = 1000 × 150/(π × 6) = 7958 rpm; vf = 0.04 × 3 × 7958 = 955, at the stated feed per
+    // tooth: no allowance for chip thinning at facing's lighter stepover.
     assert_eq!(op["technology"]["spindle_rpm"], 7958.0);
-    assert_eq!(op["technology"]["feed_mm_min"], 969.0);
+    assert_eq!(op["technology"]["feed_mm_min"], 955.0);
     assert_eq!(op["technology"]["calculated"], json!(["spindle_rpm", "feed_mm_min"]));
     assert_eq!(op["technology"]["source"], "cutting_data.N");
     assert_eq!(said(&plan, op, "tool.cutting_data.calculated@"), [
         "em6: spindle speed n = 1000·vc/(π·D) = 1000 × 150/(π × 6) = 7958 rpm",
-        "em6: feed vf = fz·z·n = 0.0406 × 3 × 7958 = 969 mm/min, from a feed per tooth of 0.04 mm, raised to 0.0406 mm for chip thinning at a stepover of 2.5 mm on ⌀6: fz = hex/√(1 − (1 − 2·ae/D)²)",
+        "em6: feed vf = fz·z·n = 0.04 × 3 × 7958 = 955 mm/min",
+        "em6: its stated plunge is for 10000 rpm, so it is scaled by 7958/10000 = 0.7958 for the calculated speed",
     ]);
+    assert_eq!(op["technology"]["plunge_mm_min"], 119.37);
     let validator = jsonschema::validator_for(&read("schemas/plan-1.schema.json")).unwrap();
     assert!(validator.is_valid(&plan), "{:?}", validator.iter_errors(&plan).map(|e| e.to_string()).collect::<Vec<_>>());
     // And the G-code runs at them.
     let (jobs, _) = step2cam::job::jobs(&plan, &library(json!({"cutting_speed_m_min": 150, "feed_per_tooth_mm": 0.04}))).unwrap();
     let face = jobs[0].manifest["operations"].as_array().unwrap().iter().find(|o| o["kind"] == "facing").unwrap();
     assert_eq!(face["spindle_rpm"], 7958.0);
-    assert_eq!(face["feed_mm_min"], 969.0);
+    assert_eq!(face["feed_mm_min"], 955.0);
+    // The ⌀8 hole em6 bores helically: the feed is at the edge, so the centre is fed at
+    // 955 × (8 − 6)/8 = 239 mm/min.
+    let bore = plan["setups"][0]["operations"].as_array().unwrap().iter().find(|o| o["kind"] == "holes" && o["tool"] == "em6").expect("em6 bores the ⌀8 hole");
+    assert_eq!(bore["technology"]["feed_mm_min"], 239.0);
+    assert!(said(&plan, bore, "tool.cutting_data.calculated@").contains(&"em6: feed vf = fz·z·n = 0.04 × 3 × 7958 = 955 mm/min at the edge; at the tool's centre on the ⌀8 hole, × (8 − 6)/8 = 239 mm/min"));
+}
+
+#[test]
+fn a_thread_mill_is_fed_at_its_centre() {
+    let mut library = library(json!({}));
+    for tool in library["tools"].as_array_mut().unwrap() {
+        if tool["id"] == "tm3" {
+            tool["flutes"] = json!(3);
+            tool["cutting_data"] = json!({"N": {"cutting_speed_m_min": 75, "feed_per_tooth_mm": 0.02}});
+        }
+    }
+    let mut analysis = plate();
+    analysis["resume"]["answers"]["hole.function:holes:12"] = json!("tapped:M5");
+    let mut plan = capp::plan::plan(&analysis, None, &Default::default()).unwrap();
+    capp::finish(&mut plan, &library, &[]).unwrap();
+    let op = plan["setups"].as_array().unwrap().iter().flat_map(|s| s["operations"].as_array().unwrap()).find(|o| o["kind"] == "thread").unwrap();
+    // n = 75000/(π × 3) = 7958; at the edge 0.02 × 3 × 7958 = 477; the centre circles the M5's
+    // major diameter, so × (5 − 3)/5 = 191.
+    assert_eq!(op["technology"]["spindle_rpm"], 7958.0);
+    assert_eq!(op["technology"]["feed_mm_min"], 191.0);
+    assert!(said(&plan, op, "tool.cutting_data.calculated@").contains(&"tm3: feed vf = fz·z·n = 0.02 × 3 × 7958 = 477 mm/min at the edge; at the tool's centre on the ⌀5 thread's major diameter, × (5 − 3)/5 = 191 mm/min"));
+}
+
+#[test]
+fn with_only_a_cutting_speed_the_stated_feeds_scale_with_the_speed() {
+    // em6 states 10000 rpm, 600 mm/min feed and 150 plunge; 150 m/min gives 7958 rpm.
+    let plan = finished(&library(json!({"cutting_speed_m_min": 150})));
+    let op = facing(&plan);
+    assert_eq!(op["technology"]["spindle_rpm"], 7958.0);
+    assert_eq!(op["technology"]["feed_mm_min"], 477.48);
+    assert_eq!(op["technology"]["plunge_mm_min"], 119.37);
+    assert_eq!(op["technology"]["calculated"], json!(["spindle_rpm"]));
+    assert!(said(&plan, op, "tool.cutting_data.calculated@").contains(&"em6: its stated feed and plunge are for 10000 rpm, so they are scaled by 7958/10000 = 0.7958 for the calculated speed"), "{:?}", said(&plan, op, "tool.cutting_data.calculated@"));
+}
+
+#[test]
+fn a_tap_s_speed_is_calculated_and_its_feed_stays_pitch_times_rpm() {
+    let mut tools = common::example_tools();
+    let mut tap = common::example_tap(5., 0.8, 2.);
+    tap["cutting_data"] = json!({"N": {"cutting_speed_m_min": 20}});
+    tools["tools"].as_array_mut().unwrap().push(tap.clone());
+    tools["overrides"]["material"] = json!("6082-T6");
+    let plan = common::finished(&capp::plan::plan(&common::fixture("plate-m5.analysis.json"), None, &Default::default()).unwrap(), &tools);
+    let op = plan["setups"].as_array().unwrap().iter().flat_map(|s| s["operations"].as_array().unwrap()).find(|o| o["kind"] == "thread").unwrap();
+    // n = 20000/(π × 5) = 1273.
+    assert_eq!(op["tool"], "tap");
+    assert_eq!(op["technology"]["spindle_rpm"], 1273.0);
+    assert!(op["technology"].get("feed_mm_min").is_none());
+    assert_eq!(said(&plan, op, "tool.cutting_data.calculated@"), ["tap: spindle speed n = 1000·vc/(π·D) = 1000 × 20/(π × 5) = 1273 rpm"]);
+    // A feed per tooth or per rev on a tap is refused: its feed is pitch × rpm.
+    for key in ["feed_per_tooth_mm", "feed_per_rev_mm"] {
+        let mut tools = common::example_tools();
+        let mut tap = tap.clone();
+        tap["cutting_data"]["N"][key] = json!(0.1);
+        tools["tools"].as_array_mut().unwrap().push(tap);
+        let mut plan = capp::plan::plan(&common::fixture("plate-m5.analysis.json"), None, &Default::default()).unwrap();
+        let err = capp::finish(&mut plan, &tools, &[]).unwrap_err();
+        assert!(err.to_string().contains("tap feed is derived from pitch × rpm"), "{err}");
+    }
 }
 
 #[test]
@@ -89,7 +156,7 @@ fn without_flutes_the_feed_per_tooth_is_not_used() {
     let plan = finished(&library);
     let op = facing(&plan);
     assert_eq!(op["technology"]["spindle_rpm"], 7958.0);
-    assert_eq!(op["technology"]["feed_mm_min"], 600, "the tool's own feed");
+    assert_eq!(op["technology"]["feed_mm_min"], 477.48, "the tool's own feed, scaled with the calculated speed");
     assert!(said(&plan, op, "tool.cutting_data.calculated@").contains(&"em6: its feed per tooth is not used: the tool states no flutes"));
 }
 
@@ -100,7 +167,7 @@ fn a_calculated_speed_over_the_spindle_s_top_is_capped_with_the_feed() {
     let op = facing(&plan);
     assert_eq!(op["technology"]["spindle_rpm"], 24000.0);
     assert_eq!(op["technology"]["capped"], true);
-    let uncapped = (0.04f64 / (1. - (1. - 5. / 6.0f64).powi(2)).sqrt() * 3. * 53052.).round();
+    let uncapped = (0.04f64 * 3. * 53052.).round();
     let feed = op["technology"]["feed_mm_min"].as_f64().unwrap();
     assert!((feed - uncapped * 24000. / 53052.).abs() < 1., "{feed}");
 }

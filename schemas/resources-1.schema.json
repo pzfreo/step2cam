@@ -281,7 +281,7 @@
          "feed_per_tooth_mm": {
           "type": "number",
           "exclusiveMinimum": 0,
-          "description": "Feed per tooth fz in mm, the tool maker's for this group with at least half the diameter engaged: the feed is calculated from it (needs flutes), raised for chip thinning at lighter stepovers."
+          "description": "Feed per tooth fz in mm, the tool maker's for this group: the feed is calculated from it (needs flutes), at this feed per tooth with no allowance for chip thinning."
          },
          "feed_per_rev_mm": {
           "type": "number",
@@ -506,7 +506,7 @@
          "feed_per_tooth_mm": {
           "type": "number",
           "exclusiveMinimum": 0,
-          "description": "Feed per tooth fz in mm, the tool maker's for this group with at least half the diameter engaged: the feed is calculated from it (needs flutes), raised for chip thinning at lighter stepovers."
+          "description": "Feed per tooth fz in mm, the tool maker's for this group: the feed is calculated from it (needs flutes), at this feed per tooth with no allowance for chip thinning."
          },
          "feed_per_rev_mm": {
           "type": "number",
@@ -772,7 +772,7 @@
          "feed_per_tooth_mm": {
           "type": "number",
           "exclusiveMinimum": 0,
-          "description": "Feed per tooth fz in mm, the tool maker's for this group with at least half the diameter engaged: the feed is calculated from it (needs flutes), raised for chip thinning at lighter stepovers."
+          "description": "Feed per tooth fz in mm, the tool maker's for this group: the feed is calculated from it (needs flutes), at this feed per tooth with no allowance for chip thinning."
          },
          "feed_per_rev_mm": {
           "type": "number",
@@ -1008,7 +1008,7 @@
          "feed_per_tooth_mm": {
           "type": "number",
           "exclusiveMinimum": 0,
-          "description": "Feed per tooth fz in mm, the tool maker's for this group with at least half the diameter engaged: the feed is calculated from it (needs flutes), raised for chip thinning at lighter stepovers."
+          "description": "Feed per tooth fz in mm, the tool maker's for this group: the feed is calculated from it (needs flutes), at this feed per tooth with no allowance for chip thinning."
          },
          "feed_per_rev_mm": {
           "type": "number",
@@ -1214,7 +1214,7 @@
          "feed_per_tooth_mm": {
           "type": "number",
           "exclusiveMinimum": 0,
-          "description": "Feed per tooth fz in mm, the tool maker's for this group with at least half the diameter engaged: the feed is calculated from it (needs flutes), raised for chip thinning at lighter stepovers."
+          "description": "Feed per tooth fz in mm, the tool maker's for this group: the feed is calculated from it (needs flutes), at this feed per tooth with no allowance for chip thinning."
          },
          "feed_per_rev_mm": {
           "type": "number",
@@ -1644,7 +1644,7 @@
          "feed_per_tooth_mm": {
           "type": "number",
           "exclusiveMinimum": 0,
-          "description": "Feed per tooth fz in mm, the tool maker's for this group with at least half the diameter engaged: the feed is calculated from it (needs flutes), raised for chip thinning at lighter stepovers."
+          "description": "Feed per tooth fz in mm, the tool maker's for this group: the feed is calculated from it (needs flutes), at this feed per tooth with no allowance for chip thinning."
          },
          "feed_per_rev_mm": {
           "type": "number",

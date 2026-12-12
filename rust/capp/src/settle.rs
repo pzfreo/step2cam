@@ -1176,33 +1176,41 @@ fn block_chamfers_without_openings(setup: &mut Setup, trace: &mut Trace) {
 }
 
 /// Spindle speed and feed calculated from the cutting speed and feed the shop states for the tool
-/// (`tool.cutting_data.calculated`), in place of the technology's, at the most specific level that
-/// states either (the group's over the tool's own). A value stated outright at that level is used
-/// over a calculated one, and that is said. Returns each calculation's outcome and words, for the
-/// trace; the technology says which values were calculated.
+/// in a `cutting_data` group (`tool.cutting_data.calculated`), in place of the technology's. The
+/// most specific level that states the value or one of its inputs is used: the group's, over the
+/// tool's own spindle speed or feed (the inputs are stated only in a group). A value stated
+/// outright at that level is used over a calculated one, and that is said. The spindle speed is
+/// from the tool's nominal diameter. A tap's feed is its pitch × rpm, so only its speed is
+/// calculated. Returns each calculation's outcome and words, for the trace; the technology says
+/// which values were calculated.
 fn calculate(technology: &mut serde_json::Map<String, Value>, tool: &Value, group: Option<&str>, cut: &Cut) -> Vec<(&'static str, String)> {
     let levels: Vec<&Value> = std::iter::once(tool).chain(group.and_then(|g| tool["cutting_data"].get(g)).filter(|d| d.is_object())).collect();
-    // The most specific level stating the value or one of its inputs.
-    let level = |keys: &[&str]| levels.iter().rev().find(|l| keys.iter().any(|k| l.get(*k).is_some())).copied();
+    // The most specific level stating the value or one of its inputs (a null states nothing).
+    let level = |keys: &[&str]| levels.iter().rev().find(|l| keys.iter().any(|k| l.get(*k).is_some_and(|v| !v.is_null()))).copied();
     let number = |l: &Value, k: &str| l.get(k).and_then(Value::as_f64).filter(|v| *v > 0.);
     let dp = crate::plan::display_position;
     let Some(diameter) = tool["diameter"].as_f64().filter(|d| *d > 0.) else { return vec![] };
+    let kind = tool["type"].as_str().unwrap_or("");
     let (mut said, mut done) = (vec![], vec![]);
+    let before = technology.get("spindle_rpm").and_then(Value::as_f64).filter(|n| *n > 0.);
     // Spindle speed: n = 1000·vc / (π·D).
     if let Some(l) = level(&["spindle_rpm", "cutting_speed_m_min"]) {
+        let nominal = if matches!(kind, "chamfer_mill" | "spot_drill") { format!(" (its nominal diameter: where the {} cuts, the diameter is smaller, and so is the cutting speed)", kind.replace('_', " ")) } else { String::new() };
         match (number(l, "spindle_rpm"), number(l, "cutting_speed_m_min")) {
             (Some(rpm), Some(vc)) => said.push(("given", format!("its stated {} rpm is used, not the {} rpm its cutting speed of {} m/min gives", dp(rpm), dp((1000. * vc / (std::f64::consts::PI * diameter)).round()), dp(vc)))),
             (None, Some(vc)) => {
                 let rpm = (1000. * vc / (std::f64::consts::PI * diameter)).round();
                 technology.insert("spindle_rpm".into(), json!(rpm));
                 done.push("spindle_rpm");
-                said.push(("chosen", format!("spindle speed n = 1000·vc/(π·D) = 1000 × {}/(π × {}) = {} rpm", dp(vc), dp(diameter), dp(rpm))));
+                said.push(("chosen", format!("spindle speed n = 1000·vc/(π·D) = 1000 × {}/(π × {}){nominal} = {} rpm", dp(vc), dp(diameter), dp(rpm))));
             }
             _ => {}
         }
     }
-    // Feed: vf = fz·z·n (fz raised for radial chip thinning under half the diameter), or f·n.
-    if let Some(l) = level(&["feed_mm_min", "feed_per_tooth_mm", "feed_per_rev_mm"]) {
+    // Feed: vf = fz·z·n, or f·n; at the tool's centre on a circular path (thread milling, a
+    // helical bore), scaled by (hole ⌀ − tool ⌀)/hole ⌀ so the edge moves at the stated feed.
+    let feed_level = if kind == "tap" { None } else { level(&["feed_mm_min", "feed_per_tooth_mm", "feed_per_rev_mm"]) };
+    if let Some(l) = feed_level {
         let rpm = technology.get("spindle_rpm").and_then(Value::as_f64).filter(|n| *n > 0.);
         let per_tooth = number(l, "feed_per_tooth_mm");
         let per_rev = number(l, "feed_per_rev_mm");
@@ -1214,28 +1222,26 @@ fn calculate(technology: &mut serde_json::Map<String, Value>, tool: &Value, grou
                 let calc = match (per_tooth, per_rev) {
                     (Some(fz), _) => match tool["flutes"].as_f64().filter(|z| *z > 0.) {
                         None => Err("its feed per tooth is not used: the tool states no flutes".to_string()),
-                        Some(z) => {
-                            // The radial engagement is known for passes that step over; others are taken as at least half the diameter, with no thinning.
-                            let ae = match cut {
-                                Cut::Facing { .. } | Cut::Flats { .. } | Cut::Roughing(_) => technology.get("stepover_mm").and_then(Value::as_f64),
-                                _ => None,
-                            };
-                            let (fz_used, thinning) = match ae.filter(|ae| *ae > 0. && *ae < diameter / 2.) {
-                                Some(ae) => {
-                                    let raised = fz / (1. - (1. - 2. * ae / diameter).powi(2)).sqrt();
-                                    (raised, format!(", raised to {} mm for chip thinning at a stepover of {} mm on ⌀{}: fz = hex/√(1 − (1 − 2·ae/D)²)", dp(r(raised)), dp(ae), dp(diameter)))
-                                }
-                                None => (fz, String::new()),
-                            };
-                            let feed = (fz_used * z * n).round();
-                            Ok((feed, format!("feed vf = fz·z·n = {} × {} × {} = {} mm/min, from a feed per tooth of {} mm{thinning}", dp(r(fz_used)), dp(z), dp(n), dp(feed), dp(fz))))
-                        }
+                        Some(z) => Ok((fz * z * n, format!("feed vf = fz·z·n = {} × {} × {}", dp(fz), dp(z), dp(n)))),
                     },
-                    (None, Some(f)) => { let feed = (f * n).round(); Ok((feed, format!("feed vf = f·n = {} × {} = {} mm/min", dp(f), dp(n), dp(feed)))) }
+                    (None, Some(f)) => Ok((f * n, format!("feed vf = f·n = {} × {}", dp(f), dp(n)))),
                     _ => unreachable!(),
                 };
+                let circle = match cut {
+                    Cut::Thread(t) if kind == "thread_mill" => Some((t.major, "thread's major diameter")),
+                    Cut::Holes(h) if kind == "end_mill" => Some((h.diameter, "hole")),
+                    Cut::Counterbore(c) if kind == "end_mill" => Some((c.diameter, "counterbore")),
+                    _ => None,
+                }.filter(|(d, _)| *d > diameter);
                 match calc {
-                    Ok((feed, words)) => {
+                    Ok((edge, words)) => {
+                        let (feed, words) = match circle {
+                            Some((hole, what)) => {
+                                let feed = (edge * (hole - diameter) / hole).round();
+                                (feed, format!("{words} = {} mm/min at the edge; at the tool's centre on the ⌀{} {what}, × ({} − {})/{} = {} mm/min", dp(edge.round()), dp(hole), dp(hole), dp(diameter), dp(hole), dp(feed)))
+                            }
+                            None => { let feed = edge.round(); (feed, format!("{words} = {} mm/min", dp(feed))) }
+                        };
                         technology.insert("feed_mm_min".into(), json!(feed));
                         done.push("feed_mm_min");
                         said.push(("chosen", words));
@@ -1246,6 +1252,22 @@ fn calculate(technology: &mut serde_json::Map<String, Value>, tool: &Value, grou
             _ => {}
         }
     }
+    // A calculated speed with a stated feed: the feeds scale with it, so each tooth takes the same chip.
+    if let (true, Some(old)) = (done.contains(&"spindle_rpm"), before) {
+        let new = technology["spindle_rpm"].as_f64().unwrap_or(old);
+        let k = new / old;
+        let scaled: Vec<&str> = ["feed_mm_min", "plunge_mm_min"].into_iter()
+            .filter(|key| !done.contains(key) && !(kind == "tap" && *key == "feed_mm_min"))
+            .filter(|key| match technology.get(*key).and_then(Value::as_f64) {
+                Some(v) => { technology.insert((*key).into(), json!(r(v * k))); true }
+                None => false,
+            }).collect();
+        if !scaled.is_empty() && (k - 1.).abs() > 1e-9 {
+            let names = scaled.iter().map(|k| if *k == "feed_mm_min" { "feed" } else { "plunge" }).collect::<Vec<_>>().join(" and ");
+            let (verb, pronoun) = if scaled.len() > 1 { ("are", "they are") } else { ("is", "it is") };
+            said.push(("chosen", format!("its stated {names} {verb} for {} rpm, so {pronoun} scaled by {}/{} = {} for the calculated speed", dp(old), dp(new), dp(old), dp(r(k)))));
+        }
+    }
     if !done.is_empty() {
         technology.insert("calculated".into(), json!(done));
     }
@@ -1254,15 +1276,18 @@ fn calculate(technology: &mut serde_json::Map<String, Value>, tool: &Value, grou
 
 /// The spindle power a milling pass with known engagement needs (`machine.spindle.power`), when
 /// it is more than the spindle's: P = F·vc/60 000, with F the mean tangential force of
-/// `grip_force::milling_force`. Only where that force has a reference for the material.
+/// `grip_force::milling_force`. Only where that force has a reference for the material. A facing
+/// pass is taken at the full diameter (the first pass across the stock edge and the turns are);
+/// flats are left out (their engagement varies along the path).
 fn spindle_power(op: &Operation, technology: &serde_json::Map<String, Value>, tool: &Value, resources: &Value, material: Option<&str>, top: f64) -> Option<String> {
     let dp = crate::plan::display_position;
     if !material.is_some_and(crate::grip_force::grip_reference) { return None }
     let power = crate::machines::mill(resources)?["spindle"]["power_kw"].as_f64().filter(|p| *p > 0.)?;
     let get = |k: &str| technology.get(k).and_then(Value::as_f64).or_else(|| tool[k].as_f64());
     let (diameter, feed, rpm) = (tool["diameter"].as_f64()?, get("feed_mm_min")?, get("spindle_rpm")?);
-    let (step, over) = (get("stepdown_mm").unwrap_or(diameter), get("stepover_mm").unwrap_or(diameter));
-    if !matches!(op.cut, Cut::Facing { .. } | Cut::Flats { .. } | Cut::Slot(_) | Cut::Notch(_)) { return None }
+    let step = get("stepdown_mm").unwrap_or(diameter);
+    let over = match op.cut { Cut::Facing { .. } => diameter, _ => get("stepover_mm").unwrap_or(diameter) };
+    if !matches!(op.cut, Cut::Facing { .. } | Cut::Slot(_) | Cut::Notch(_)) { return None }
     let (ap, ae) = crate::grip_force::engagement(op, top, diameter, step, over, 0.);
     let flutes = tool["flutes"].as_f64().unwrap_or(3.);
     let force = crate::grip_force::milling_force(ap, ae, diameter, feed, rpm, flutes)?;
@@ -1270,7 +1295,7 @@ fn spindle_power(op: &Operation, technology: &serde_json::Map<String, Value>, to
     let kw = force.force_n * vc / 60_000.;
     if kw <= power { return None }
     // The power scales with the depth: the deepest pass that fits, to 0.05 mm.
-    let fits = (ap * power / kw / 0.05).floor() * 0.05;
+    let fits = (ap * power / kw / 0.05 + 1e-9).floor() * 0.05;
     let remedy = if fits >= 0.05 { format!("at most {} mm deep would fit", dp(r(fits))) } else { "no depth of 0.05 mm or more fits".into() };
     Some(format!("about {} kW at {} mm deep and {} mm wide, {} mm/min and {} rpm, is more than the spindle's {} kW; {remedy}", dp(r(kw)), dp(r(ap)), dp(r(ae)), dp(feed), dp(rpm), dp(power)))
 }
