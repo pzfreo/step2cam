@@ -93,6 +93,21 @@ fn consequences(
             }
         }
     }
+    // Position tolerances whose feature and datums this candidate cuts in different setups, and
+    // that the stated re-zero does not cover (or none is stated): rule setup.tolerance_across_setups.
+    let at_risk: Vec<_> = p
+        .decisions
+        .iter()
+        .flatten()
+        .filter(|d| {
+            rule_name(&d["rule"]) == Some("setup.tolerance_across_setups")
+                && d["outcome"] == "warning"
+                && d["superseded_by"].is_null()
+                // A split: more than one setup cuts it (a tolerance nothing cuts is not one).
+                && d["setups"].as_array().is_some_and(|s| s.len() > 1)
+        })
+        .map(|d| d["says"].clone())
+        .collect();
     let mut risks = vec![];
     let grips: Vec<_>=p.setups.iter().filter_map(|s| {
         let grip=s.clamping.as_ref()?["grip_height_mm"].as_f64()?;
@@ -115,7 +130,7 @@ fn consequences(
         "finished outline not established".into()
     };
     json!({"id":id,"label":label,"available":true,"finished":finished,"reason":reason,
-        "outline_left_mm":remaining,"features_cut":cut,"covered_by_roughing":p.covered_by_roughing,"features_left_out":left,
+        "outline_left_mm":remaining,"features_cut":cut,"covered_by_roughing":p.covered_by_roughing,"features_left_out":left,"tolerances_at_risk":at_risk,
         "setups":p.setups.len(),"extra_stock_mm":(stock_height(p)-ordinary_height).max(0.),
         "stock_height_mm":stock_height(p),"estimated_seconds":seconds,"tools":tools,"tool_changes":changes,"tools_needed":p.tools_needed,
         "grips":grips,"risks":risks,"shop_needs":["dimensioned vise","parallels or equivalent supports"]})

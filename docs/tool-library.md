@@ -58,7 +58,8 @@ on purpose.
     supplies no figure. A position tolerance whose hole and datum faces are cut in different
     setups is checked against it: the tolerance allows half its value off true position, and
     a re-zero that holds more than that is warned of (`setup.tolerance_across_setups`, #184).
-    Without it, every such split is warned of as not checked. The plan is not changed.
+    Without it, every such split is warned of as not checked. The plan is not changed by the
+    check, but of the workholding candidates the one with fewer splits at risk is preferred.
 
   `spindle.collet_change: "manual"` adds a setup warning when selected tools have
   different shank sizes, independently of the tool changer; it does not alter tool choice.

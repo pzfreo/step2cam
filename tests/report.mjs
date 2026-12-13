@@ -185,6 +185,7 @@ const gripWarning = sheetWords('grip band: [{"operation":"top-2-roughing","faces
 assert.equal(sheetWords('offset {"offset_mm":0.000123456,"fraction":0.123456}'), 'offset offset mm: 0.000123; fraction: 0.123456');
 assert.equal(gripWarning, 'grip band: top-2-roughing (faces: stock.y.min), top-5-holes');
 assert.ok(workholdingText({ available: true, finished: true, setups: 1, extra_stock_mm: 0 }).summary.includes('0:00'), 'page retains main’s missing-time display');
+assert.match(workholdingText({ available: true, finished: true, setups: 3, extra_stock_mm: 10, tolerances_at_risk: ['a', 'b'] }).summary, /finished · 2 position tolerances across setups · 3 setups/, 'tolerances at risk are counted on the row');
 assert.ok(setupZero({ stock: data.plan.setups[0].stock }).includes("zero on the part's box"), 'page retains main’s missing-zero wording');
 const clamped = { id: 'top', zero: 'stock', stock: { min: [0,0,-10], max: [20,30,0] }, clamping: { faces: ['stock.y.min','stock.y.max'], jaw_top_z: -8, grip_height_mm: 2, parallels: [{ min: [0,0,-20], max: [20,3,-10] }] } };
 const details = setupDetails(clamped, { part: {} }).join(' ');

@@ -15,6 +15,12 @@ pub fn compare(a: &Value, b: &Value) -> std::cmp::Ordering {
                 .map(Vec::len)
                 .cmp(&b["features_left_out"].as_array().map(Vec::len))
         })
+        .then_with(|| {
+            a["tolerances_at_risk"]
+                .as_array()
+                .map_or(0, Vec::len)
+                .cmp(&b["tolerances_at_risk"].as_array().map_or(0, Vec::len))
+        })
         .then_with(|| a["setups"].as_u64().cmp(&b["setups"].as_u64()))
         .then_with(|| {
             a["extra_stock_mm"]
@@ -38,6 +44,10 @@ pub fn loses(a: &Value, best: &Value) -> &'static str {
         != best["features_left_out"].as_array().map(Vec::len)
     {
         "more features left out"
+    } else if a["tolerances_at_risk"].as_array().map_or(0, Vec::len)
+        != best["tolerances_at_risk"].as_array().map_or(0, Vec::len)
+    {
+        "more position tolerances at risk across setups"
     } else if a["setups"] != best["setups"] {
         "more setups"
     } else if a["extra_stock_mm"] != best["extra_stock_mm"] {
@@ -120,7 +130,7 @@ pub fn choose(
         .map(|i| candidates[i]["id"].clone())
         .unwrap_or(Value::Null);
     let decision = trace.decide(RULE,"part",if chosen.is_some() {"chosen"} else {"none"},
-        if chosen.is_some() {"finishes the part, then fewest features left out, fewest setups, least extra stock, shortest estimated time"}
+        if chosen.is_some() {"finishes the part, then fewest features left out, fewest position tolerances at risk across setups, fewest setups, least extra stock, shortest estimated time"}
         else {"no validated workholding candidate is available; legacy plan retained for review, holding is not validated"},
         json!({"chosen":id,"default":default.map(|i|candidates[i]["id"].clone())}));
     if let Some(n) = supplied.filter(|n| trace.supplied[*n].get("accepted").is_none()) {

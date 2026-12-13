@@ -97,6 +97,11 @@ fn demo_defaults_and_independent_consequences() {
             assert_close(number(&flip["extra_stock_mm"]), 10.);
             assert_eq!(ordinary["setups"], 2);
             assert_eq!(flip["setups"], 3);
+            // The placeholder mill states no re-zero: in one setup the ⌀2.5 side holes' tolerance
+            // spans the top and front setups; flipped, datum A is faced underneath, so all three do.
+            assert_eq!(list(&ordinary["tolerances_at_risk"]).len(), 1, "{:#?}", ordinary["tolerances_at_risk"]);
+            assert_eq!(list(&flip["tolerances_at_risk"]).len(), 3, "{:#?}", flip["tolerances_at_risk"]);
+            assert!(list(&flip["tolerances_at_risk"]).iter().all(|w| w.as_str().unwrap().contains("relies on the re-zero")));
             assert!(
                 list(&flip["features_left_out"]).len() < list(&ordinary["features_left_out"]).len()
             );
@@ -134,7 +139,7 @@ fn each_available_choice_is_checked_traced_and_replayable() {
         );
         let decision = list(&out["plan"]["decisions"])
             .iter()
-            .find(|d| d["rule"] == "setup.workholding@1")
+            .find(|d| d["rule"] == "setup.workholding@2")
             .unwrap();
         assert_eq!(decision["source"], source);
         assert_eq!(decision["reason"], "test shop choice");
@@ -258,6 +263,7 @@ fn choosing_rule_is_lexicographic_in_the_approved_order() {
     for (field, value) in [
         ("finished", json!(false)),
         ("features_left_out", json!([{"feature":"hole"}])),
+        ("tolerances_at_risk", json!(["position ⌀0.1 on a hole: relies on the re-zero"])),
         ("setups", json!(3)),
         ("extra_stock_mm", json!(5.)),
         ("estimated_seconds", json!(101.)),
