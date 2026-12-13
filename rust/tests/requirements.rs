@@ -146,8 +146,8 @@ fn once_the_tools_are_known_a_face_finish_says_what_cuts_its_surfaces() {
     let done = common::finished(&plan, &common::example_tools());
     let said = [
         // The example library has no ⌀8 drill: the hole is bored. The top is faced; nothing faces the side.
-        "surface finish Ra 1.6 on the ⌀8 hole (face 9): not checked; the hole is bored with em6",
-        "surface finish Ra 0.8 on face 2 (+Z plane, 5731 mm²) and face 0 (−X plane, 600 mm²): not checked; face 2 is faced in the top setup; no facing, flat or wall pass is planned on face 0",
+        "surface finish Ra 1.6 on the ⌀8 hole (face 9): not checked; the hole is bored with em6; the library states no finish (finish_ra_um) for em6",
+        "surface finish Ra 0.8 on face 2 (+Z plane, 5731 mm²) and face 0 (−X plane, 600 mm²): not checked; face 2 is faced in the top setup with em6; no facing, flat or wall pass is planned on face 0; the library states no finish (finish_ra_um) for em6",
     ];
     assert_eq!(finish_warnings(&done), said);
     // Finishing again replaces the words, not adds to them.
@@ -162,7 +162,7 @@ fn once_the_tools_are_known_a_face_finish_says_what_cuts_its_surfaces() {
     list.push(drill);
     list.push(common::example_reamer(8., "H7", 7.8));
     let reamed = common::finished(&plan, &tools);
-    assert_eq!(finish_warnings(&reamed)[0], "surface finish Ra 1.6 on the ⌀8 hole (face 9): not checked; the hole is reamed with reamer8h7");
+    assert_eq!(finish_warnings(&reamed)[0], "surface finish Ra 1.6 on the ⌀8 hole (face 9): not checked; the hole is reamed with reamer8h7; the library states no finish (finish_ra_um) for reamer8h7");
 }
 
 #[test]
@@ -200,11 +200,11 @@ fn every_face_a_finish_is_on_is_accounted_for() {
     let (analysis, mesh) = stepped_finishes();
     assert_eq!(stepped_said(&analysis, &mesh), [
         // Holes finished by different tools are grouped by tool, and named by size.
-        "surface finish Ra 6.3 on 4 holes (faces 16, 17, 36 and 45): not checked; the 2 ⌀4.4 holes and the ⌀3.3 hole are bored with em3; the ⌀10 hole is bored with em6",
+        "surface finish Ra 6.3 on 4 holes (faces 16, 17, 36 and 45): not checked; the 2 ⌀4.4 holes and the ⌀3.3 hole are bored with em3; the ⌀10 hole is bored with em6; the library states no finish (finish_ra_um) for em3 and em6",
         // One face of a two-face side hole: the hole is left out with the example tools.
-        "surface finish Ra 6.3 on face 48 (part of the ⌀2.5 hole): not checked; face 48's hole is not cut",
+        "surface finish Ra 6.3 on face 48 (part of the ⌀2.5 hole): not held; face 48's hole is not cut",
         "surface finish Ra 6.3 on face 2: not checked; face 2 is not a hole or a plane, so what cuts it is not worked out",
-        "surface finish Ra 6.3 on face 0 (−X plane, 600 mm²) and face 33 (+X plane, 600 mm²): not checked; face 0 is finished with the outside wall in the top setup; face 33 is finished with the outside wall in the top setup",
+        "surface finish Ra 6.3 on face 0 (−X plane, 600 mm²) and face 33 (+X plane, 600 mm²): not checked; face 0 is finished with the outside wall in the top setup with em6; face 33 is finished with the outside wall in the top setup with em6; the library states no finish (finish_ra_um) for em6",
         "surface finish Ra 6.3 on face 10 (inclined plane, 98 mm²): not checked; no facing, flat or wall pass is planned on face 10",
     ]);
 }
@@ -217,7 +217,7 @@ fn a_face_without_plane_data_is_read_from_its_direction_and_centroid() {
         face.as_object_mut().unwrap().remove("plane");
     }
     let said = stepped_said(&analysis, &mesh);
-    assert!(said.contains(&"surface finish Ra 6.3 on face 0 (−X plane, 600 mm²) and face 33 (+X plane, 600 mm²): not checked; face 0 is finished with the outside wall in the top setup; face 33 is finished with the outside wall in the top setup".to_string()), "{said:#?}");
+    assert!(said.contains(&"surface finish Ra 6.3 on face 0 (−X plane, 600 mm²) and face 33 (+X plane, 600 mm²): not checked; face 0 is finished with the outside wall in the top setup with em6; face 33 is finished with the outside wall in the top setup with em6; the library states no finish (finish_ra_um) for em6".to_string()), "{said:#?}");
 }
 
 #[test]
@@ -229,7 +229,7 @@ fn a_tapped_hole_s_finish_names_the_tap() {
     tools["tools"].as_array_mut().unwrap().push(common::example_tap(5., 0.8, 3.));
     let done = common::finished(&plan, &tools);
     let said: Vec<&str> = done["warnings"].as_array().unwrap().iter().filter_map(|w| w.as_str()).filter(|w| w.starts_with("surface finish Ra 6.3")).collect();
-    assert_eq!(said, ["surface finish Ra 6.3 on the ⌀4.2 hole (face 12): not checked; the hole is threaded with tap"]);
+    assert_eq!(said, ["surface finish Ra 6.3 on the ⌀4.2 hole (face 12): not checked; the hole is threaded with tap; the library states no finish (finish_ra_um) for tap"]);
 }
 
 #[test]
@@ -242,4 +242,73 @@ fn a_plan_with_face_finishes_matches_the_plan_schema() {
         let errors: Vec<String> = validator.iter_errors(doc).map(|e| format!("{e} at {}", e.instance_path())).take(5).collect();
         assert!(errors.is_empty(), "{}", errors.join("\n"));
     }
+}
+
+fn stating(mut tools: Value, finishes: &[(&str, f64)]) -> Value {
+    for t in tools["tools"].as_array_mut().unwrap() {
+        if let Some((_, ra)) = finishes.iter().find(|(id, _)| t["id"] == *id) { t["finish_ra_um"] = json!(ra); }
+    }
+    tools
+}
+
+#[test]
+fn a_finish_the_tools_are_stated_to_leave_is_held() {
+    let plan = capp::plan::plan(&face_finishes(), None, &Default::default()).unwrap();
+    let done = common::finished(&plan, &stating(common::example_tools(), &[("em6", 0.8)]));
+    // The bored hole is held, so it is no longer a warning; the side face has no pass, so its note stays.
+    assert_eq!(finish_warnings(&done), ["surface finish Ra 0.8 on face 2 (+Z plane, 5731 mm²) and face 0 (−X plane, 600 mm²): not checked; face 2 is faced in the top setup with em6 (stated to leave Ra 0.8: held); no facing, flat or wall pass is planned on face 0"]);
+    let checked: Vec<&Value> = done["decisions"].as_array().unwrap().iter().filter(|d| d["rule"].as_str().is_some_and(|r| r.starts_with("requirement.finish@"))).collect();
+    assert_eq!(checked.len(), 1);
+    assert_eq!(checked[0]["outcome"], "checked");
+    assert_eq!(checked[0]["says"], "surface finish Ra 1.6 on the ⌀8 hole (face 9): held; the hole is bored with em6 (stated to leave Ra 0.8: held)");
+    assert_eq!(checked[0]["features"], json!(["holes:9"]));
+}
+
+#[test]
+fn a_tool_stated_rougher_does_not_hold_the_finish() {
+    let plan = capp::plan::plan(&face_finishes(), None, &Default::default()).unwrap();
+    let done = common::finished(&plan, &stating(common::example_tools(), &[("em6", 3.2)]));
+    assert_eq!(finish_warnings(&done)[0], "surface finish Ra 1.6 on the ⌀8 hole (face 9): not held; the hole is bored with em6 (em6 is stated to leave Ra 3.2: not held)");
+}
+
+/// The analysis with no fit on any hole: only its finish can ask for a ream.
+fn unfitted(mut v: Value) -> Value {
+    match &mut v {
+        Value::Object(m) => {
+            if m.get("fit").is_some_and(|f| f.is_string()) { m.remove("fit"); }
+            for (_, x) in m.iter_mut() { *x = unfitted(x.take()); }
+        }
+        Value::Array(a) => for x in a.iter_mut() { *x = unfitted(x.take()); },
+        _ => {}
+    }
+    v
+}
+
+#[test]
+fn a_finish_no_drill_holds_chooses_a_reamer_stated_to_hold_it() {
+    let plan = capp::plan::plan(&unfitted(face_finishes()), None, &Default::default()).unwrap();
+    // A ⌀7.8 drill for the pilot and an 8 mm reamer stated to leave Ra 0.4; em6 states Ra 3.2.
+    let mut tools = stating(common::example_tools(), &[("em6", 3.2)]);
+    let list = tools["tools"].as_array_mut().unwrap();
+    let mut drill = list.iter().find(|t| t["id"] == "drill6.6").unwrap().clone();
+    drill["id"] = json!("drill7.8");
+    drill["diameter"] = json!(7.8);
+    drill["number"] = json!(11);
+    list.push(drill);
+    let mut reamer = common::example_reamer(8., "H7", 7.8);
+    reamer["finish_ra_um"] = json!(0.4);
+    list.push(reamer);
+    let done = common::finished(&plan, &tools);
+    let ops = done["setups"][0]["operations"].as_array().unwrap();
+    let ream = ops.iter().find(|o| o["kind"] == "ream").expect("the hole is reamed");
+    assert_eq!((&ream["features"], &ream["tool"]), (&json!(["holes:9"]), &json!("reamer8h7")), "{ream:#}");
+    let drilled = ops.iter().find(|o| o["kind"] == "holes" && o["features"] == json!(["holes:9"])).unwrap();
+    assert_eq!(drilled["tool"], "drill7.8");
+    let why = done["decisions"].as_array().unwrap().iter().find(|d| d["rule"].as_str().is_some_and(|r| r.starts_with("process.ream_for_finish@"))).unwrap();
+    assert_eq!(why["says"], "the ⌀8 hole in the top setup is reamed with reamer8h7, stated to leave Ra 0.4, for the Ra 1.6 its faces need: there is no ⌀8 drill; it is drilled to its pilot first");
+    // Reamed, the finish is held: no longer a warning.
+    assert!(finish_warnings(&done).iter().all(|w| !w.starts_with("surface finish Ra 1.6")), "{:#?}", finish_warnings(&done));
+    // Finishing again adds no second ream.
+    let again = common::finished(&done, &tools);
+    assert_eq!(again["setups"][0]["operations"].as_array().unwrap().iter().filter(|o| o["kind"] == "ream").count(), 1);
 }

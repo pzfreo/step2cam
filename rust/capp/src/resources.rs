@@ -243,6 +243,9 @@ impl<'a> Library<'a> {
                     return Err(format!("tool {name}: tap feed is derived from pitch × rpm"));
                 }
             }
+            if tool.get("finish_ra_um").is_some_and(|v| v.as_f64().is_none_or(|n| !n.is_finite() || n <= 0.)) {
+                return Err(format!("tool {name}: finish_ra_um must be positive"));
+            }
             // camlib takes 1 to 1000 flutes (vendor/camlib src/tool.rs).
             if tool.get("flutes").is_some_and(|v| v.as_u64().is_none_or(|n| !(1..=1000).contains(&n))) {
                 return Err(format!("tool {name}: flutes must be a whole number from 1 to 1000"));

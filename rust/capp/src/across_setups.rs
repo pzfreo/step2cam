@@ -110,7 +110,7 @@ fn setups_cutting(plan: &Plan, face: &Value) -> Result<Vec<String>, &'static str
     let v = |key: &str| -> Option<[f64; 3]> { let a = face[key].as_array()?; Some([a.first()?.as_f64()?, a.get(1)?.as_f64()?, a.get(2)?.as_f64()?]) };
     let plane = v("normal").zip(v("point"));
     if let Some((normal, point)) = plane {
-        found.extend(crate::settle::plane_cuts(plan, face["face"].as_u64().unwrap_or_default(), normal, point).into_iter().map(|(s, _)| s));
+        found.extend(crate::settle::plane_cuts(plan, face["face"].as_u64().unwrap_or_default(), normal, point).into_iter().map(|(s, _, _)| s));
     }
     found.sort_by_key(|s| plan.setups.iter().position(|x| &x.id == s));
     found.dedup();
