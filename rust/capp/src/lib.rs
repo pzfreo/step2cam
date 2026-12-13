@@ -12,6 +12,7 @@ mod workholding;
 mod clamping_history;
 mod across_setups;
 mod layout;
+mod finish;
 pub mod grip_force;
 mod needed;
 mod spots;

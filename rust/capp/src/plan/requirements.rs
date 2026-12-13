@@ -194,7 +194,8 @@ pub(super) fn face_finishes(analysis: &Value, trace: &mut Trace) {
             // A face of a hole the note does not wholly cover.
             if let Some(hole) = hole_features.iter().find(|h| faces_of(h).contains(face)) {
                 parts.push(format!("face {face} (part of the ⌀{} hole)", diameter(hole)));
-                in_part.push(json!({"face": face, "hole": hole["id"], "diameter": hole["record"]["diameter"]}));
+                let bore = hole["record"]["bore_faces"].as_array().is_some_and(|b| b.iter().any(|x| x.as_u64() == Some(*face)));
+                in_part.push(json!({"face": face, "hole": hole["id"], "diameter": hole["record"]["diameter"], "bore": bore}));
                 continue;
             }
             match record.filter(|f| f["kind"] == "plane") {

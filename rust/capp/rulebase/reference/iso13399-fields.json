@@ -704,6 +704,22 @@
    "sources": []
   },
   {
+   "field": "finish_ra_um",
+   "types": [
+    "end_mill",
+    "drill",
+    "spot_drill",
+    "tap",
+    "thread_mill",
+    "chamfer_mill",
+    "reamer"
+   ],
+   "symbol": null,
+   "unit": "µm",
+   "reason": "The surface roughness Ra the shop states the tool leaves in its cuts; step2cam compares it with the drawing's stated finish. Not an ISO 13399 tool property.",
+   "sources": []
+  },
+  {
    "field": "fit",
    "types": [
     "reamer"

@@ -163,6 +163,11 @@
       "stepover_mm"
      ],
      "properties": {
+      "finish_ra_um": {
+       "type": "number",
+       "exclusiveMinimum": 0,
+       "description": "The surface roughness Ra, in micrometres, the shop states this tool leaves on what it finishes in its own work (measured or from experience): a surface finish the drawing asks for is held when the tool that cuts that surface last is stated to leave it or finer (requirement.finish). Not a maker's catalogue figure; left out, finishes it cuts are not checked."
+      },
       "id": {
        "type": "string",
        "minLength": 1
@@ -390,6 +395,11 @@
       "coolant"
      ],
      "properties": {
+      "finish_ra_um": {
+       "type": "number",
+       "exclusiveMinimum": 0,
+       "description": "The surface roughness Ra, in micrometres, the shop states this tool leaves on what it finishes in its own work (measured or from experience): a surface finish the drawing asks for is held when the tool that cuts that surface last is stated to leave it or finer (requirement.finish). Not a maker's catalogue figure; left out, finishes it cuts are not checked."
+      },
       "id": {
        "type": "string",
        "minLength": 1
@@ -638,6 +648,11 @@
       "plunge_mm_min"
      ],
      "properties": {
+      "finish_ra_um": {
+       "type": "number",
+       "exclusiveMinimum": 0,
+       "description": "The surface roughness Ra, in micrometres, the shop states this tool leaves on what it finishes in its own work (measured or from experience): a surface finish the drawing asks for is held when the tool that cuts that surface last is stated to leave it or finer (requirement.finish). Not a maker's catalogue figure; left out, finishes it cuts are not checked."
+      },
       "id": {
        "type": "string",
        "minLength": 1
@@ -885,6 +900,11 @@
       "plunge_mm_min"
      ],
      "properties": {
+      "finish_ra_um": {
+       "type": "number",
+       "exclusiveMinimum": 0,
+       "description": "The surface roughness Ra, in micrometres, the shop states this tool leaves on what it finishes in its own work (measured or from experience): a surface finish the drawing asks for is held when the tool that cuts that surface last is stated to leave it or finer (requirement.finish). Not a maker's catalogue figure; left out, finishes it cuts are not checked."
+      },
       "id": {
        "type": "string",
        "minLength": 1
@@ -1098,6 +1118,11 @@
       "coolant"
      ],
      "properties": {
+      "finish_ra_um": {
+       "type": "number",
+       "exclusiveMinimum": 0,
+       "description": "The surface roughness Ra, in micrometres, the shop states this tool leaves on what it finishes in its own work (measured or from experience): a surface finish the drawing asks for is held when the tool that cuts that surface last is stated to leave it or finer (requirement.finish). Not a maker's catalogue figure; left out, finishes it cuts are not checked."
+      },
       "id": {
        "type": "string",
        "minLength": 1
@@ -1347,6 +1372,11 @@
       "coolant"
      ],
      "properties": {
+      "finish_ra_um": {
+       "type": "number",
+       "exclusiveMinimum": 0,
+       "description": "The surface roughness Ra, in micrometres, the shop states this tool leaves on what it finishes in its own work (measured or from experience): a surface finish the drawing asks for is held when the tool that cuts that surface last is stated to leave it or finer (requirement.finish). Not a maker's catalogue figure; left out, finishes it cuts are not checked."
+      },
       "id": {
        "type": "string",
        "minLength": 1
@@ -1538,6 +1568,11 @@
       "pilot_diameter"
      ],
      "properties": {
+      "finish_ra_um": {
+       "type": "number",
+       "exclusiveMinimum": 0,
+       "description": "The surface roughness Ra, in micrometres, the shop states this tool leaves on what it finishes in its own work (measured or from experience): a surface finish the drawing asks for is held when the tool that cuts that surface last is stated to leave it or finer (requirement.finish). Not a maker's catalogue figure; left out, finishes it cuts are not checked."
+      },
       "id": {
        "type": "string",
        "minLength": 1

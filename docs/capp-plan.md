@@ -37,7 +37,8 @@ STEP ─► 1. Specify ─► analysis + mesh ─► 2. CAPP ─► plan (traced
 own formats. Features, faces, their ids and the answers given in Specify are exactly as specify-pmi
 writes them. The material is Specify's `part.material` answer. The PMI (`haecceity.pmi/1`, whose
 schema specify-pmi publishes) holds threads, fits, tolerances and surface textures; CAPP reads
-threads from the answers today and does not yet read fits or finishes.
+threads and fits from the answers, and surface finishes stated on particular faces from the PMI's
+notes (judged against the finish each tool is stated to leave, `finish_ra_um`; see the tool library).
 
 **2. CAPP** (`rust/capp`, a crate in this workspace). Pure functions, JSON in and JSON out, no I/O and
 no camlib:

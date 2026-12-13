@@ -104,6 +104,24 @@ on purpose.
   thread mills `min_pitch_mm`/`max_pitch_mm` (the pitches the tooth suits), `radial_passes`
   (default 2) and `spring_passes` (default 1).
 
+  **Stated finishes** (#183). Any tool may state `finish_ra_um`: the surface roughness Ra, in
+  µm, the shop says it leaves on what it finishes, from its own work (measured, or from
+  experience), not a catalogue figure. A finish the drawing writes with no unit is read as µm
+  only when it is on the ISO 1302 Ra series (0.025 to 50), so an inch drawing's `63` (µin) is
+  not read. A surface finish the drawing states on particular faces is then judged by the tools
+  that cut those surfaces (a hole's last bore pass and its counterbore, or only its bore pass
+  for a bore face; every facing, flat or outside-wall pass on a plane, in every setup): held
+  when each is stated to leave that Ra or finer, not held when one is stated rougher, and not
+  checked while one states nothing, which the warning names (`requirement.finish`). A held
+  finish is no longer a warning, and is judged again each time the plan is finished. A through
+  hole whose faces (or bore face) need a finer Ra than the drill or end mill that would cut it
+  is stated to leave is reamed, if a reamer of its size is stated to leave it: only the holes
+  the finish names, drilled to that reamer's pilot and reamed after their drilling and
+  counterbores (`process.ream_for_finish`). The reamer is the one the library chooses for its
+  fit, size and depth, so a reamer listed earlier that states no finish, or one too short for
+  the hole, means no ream is planned and the finish is reported as it is cut. Such a ream
+  asks no fit of the drawing, so none is warned of when it cannot be made.
+
   **Calculated speeds and feeds** (#38). A tool's `cutting_data` for a material group may state
   what the tool maker gives for that group, in place of `spindle_rpm` and `feed_mm_min`:
   `cutting_speed_m_min` (vc), and `feed_per_tooth_mm` (fz) or, for drills and reamers,

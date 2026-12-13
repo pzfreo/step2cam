@@ -51,6 +51,8 @@ pub fn finish_plan(plan: &mut Plan, library: &Value, exclusions: &[Exclusion]) -
 fn finish_with(plan: &mut Plan, library: &Value, exclusions: &[Exclusion], trace: &mut Trace) -> Result<(), String> {
     crate::machines::place_with(plan, library, trace);
     settle_with(plan, library, trace)?;
+    // A hole whose faces need a finer finish than its drill leaves is reamed, if a reamer can.
+    crate::finish::ream_for_finish(plan, library, trace)?;
     // Fitted holes take their reamer's pilot size before spots are made for them.
     let tools = Library::new(library)?;
     for setup in &mut plan.setups {
@@ -241,7 +243,10 @@ fn exclude_with(plan: &mut Plan, operation: &str, message: &str, need: Option<&s
                 }
             }
         }
-        fit_not_held(trace, ream, format!("the ream was refused by the execution engine ({brief})"));
+        // A ream for a finish asks no fit: the finish says what cuts the holes instead.
+        if !crate::finish::for_finish(removed, trace) {
+            fit_not_held(trace, ream, format!("the ream was refused by the execution engine ({brief})"));
+        }
         supersede_own(trace, removed, &refused);
         return;
     }
@@ -938,7 +943,8 @@ pub(crate) fn pilot_holes(setup: &mut Setup, library: &Library, trace: &mut Trac
     }
     let top = setup.stock.max[2];
     let subject = format!("{}:ream", setup.id);
-    let reams = setup.operations.iter().filter(|o| o.cut.kind() == OpKind::Ream).count();
+    // Reams for a fit; one planned for a finish takes a supplied reamer only by its operation.
+    let reams = setup.operations.iter().filter(|o| o.cut.kind() == OpKind::Ream && !crate::finish::for_finish(o, trace)).count();
     let mut pilots: Vec<(Vec<String>, f64)> = vec![];
     let mut dropped: Vec<usize> = vec![];
     for (index, op) in setup.operations.iter().enumerate() {
@@ -952,11 +958,13 @@ pub(crate) fn pilot_holes(setup: &mut Setup, library: &Library, trace: &mut Trac
         // A supplied reamer is the one the holes are drilled for (resolve then holds it to that
         // pilot); with more than one ream here, only one naming its operation.
         let operation = format!("{}-{}-ream", setup.id, index + 1);
+        let finish = crate::finish::for_finish(op, trace);
         let supplied = trace.supplied_for("tool.ream", &subject, Some(&operation))
-            .filter(|n| reams == 1 || trace.supplied[*n].get("operation").is_some())
+            .filter(|n| (reams == 1 && !finish) || trace.supplied[*n].get("operation").is_some())
             .and_then(|n| library.supplied_tool(op, top, &trace.supplied[n]["choice"]).ok()).map(|(tool, _)| tool);
         let Some(reamer) = supplied.or(library.reamer(ream, top, None)?.0) else {
-            fit_not_held(trace, ream, format!("no {} reamer of that size in the library", ream.fit));
+            // A ream for a finish no reamer can make is not planned: the finish says what cuts it.
+            if finish { dropped.push(index) } else { fit_not_held(trace, ream, format!("no {} reamer of that size in the library", ream.fit)) }
             continue;
         };
         let pilot = num(reamer, "pilot_diameter")?;
@@ -978,7 +986,7 @@ pub(crate) fn pilot_holes(setup: &mut Setup, library: &Library, trace: &mut Trac
         };
         match why {
             Some(why) => {
-                fit_not_held(trace, ream, why);
+                if !finish { fit_not_held(trace, ream, why) }
                 dropped.push(index);
             }
             None => pilots.push((ream.features.clone(), pilot)),
@@ -1009,52 +1017,90 @@ fn fit_not_held(trace: &mut Trace, ream: &model::Ream, why: String) {
     trace.warn("requirement.not_acted_on", "part", format!("{prefix}{on}: not held: {why}, so they are cut to the drawn size"), json!({"features": ream.features}));
 }
 
-/// Each face-specific finish the PMI states (`plan/requirements.rs face_finishes`) is still not
-/// checked; its warning now also says what cuts those surfaces in the plan as it will run: how
-/// each of its holes is finished, and which setup faces each plane, finishes it as a flat or
-/// finishes it as part of an outside wall, if any. Every face the note names is accounted for.
+/// Each face-specific finish the PMI states (`plan/requirements.rs face_finishes`): its warning
+/// says what cuts those surfaces in the plan as it will run (how each of its holes is finished,
+/// and which setup faces each plane, finishes it as a flat or finishes it as part of an outside
+/// wall), and, where the shop states the finish those tools leave (`finish_ra_um`), whether it
+/// is held (`requirement.finish`). A finish held on every surface it names is no longer a
+/// warning: the check that holds it supersedes it. Every face the note names is accounted for.
 /// The warning's words are replaced, not added to, so finishing again says it once.
 fn describe_face_finishes(plan: &Plan, library: &Value, trace: &mut Trace) {
     let ops: Vec<&Operation> = plan.setups.iter().flat_map(|s| &s.operations).collect();
     let tool = |op: &Operation| op.tool.clone().flatten();
     let cutting = |kind: OpKind, f: &str| ops.iter().find(|o| o.cut.kind() == kind && tool(o).is_some() && o.cut.features().is_some_and(|fs| fs.iter().any(|x| x == f))).copied();
-    // How a hole's surfaces are finished: the last pass over its bore, and its counterbore.
-    let hole_how = |f: &str| -> String {
-        let bore = match (cutting(OpKind::Ream, f), cutting(OpKind::Thread, f), cutting(OpKind::Holes, f)) {
-            (Some(r), _, _) => format!("reamed with {}", tool(r).unwrap()),
-            (None, Some(t), _) => format!("threaded with {}", tool(t).unwrap()),
+    // How a hole's surfaces are finished, and the tools that cut them last: the last pass over its
+    // bore, and its counterbore.
+    let hole_how = |f: &str| -> (String, Vec<String>, Vec<String>) {
+        let (bore, mut last) = match (cutting(OpKind::Ream, f), cutting(OpKind::Thread, f), cutting(OpKind::Holes, f)) {
+            (Some(r), _, _) => (format!("reamed with {}", tool(r).unwrap()), vec![tool(r).unwrap()]),
+            (None, Some(t), _) => (format!("threaded with {}", tool(t).unwrap()), vec![tool(t).unwrap()]),
             (None, None, Some(h)) => {
                 let name = tool(h).unwrap();
                 let drill = library["tools"].as_array().into_iter().flatten().any(|t| t["id"] == name.as_str() && t["type"] == "drill");
-                format!("{} with {name}", if drill { "drilled" } else { "bored" })
+                (format!("{} with {name}", if drill { "drilled" } else { "bored" }), vec![name])
             }
-            (None, None, None) => "not cut".into(),
+            (None, None, None) => ("not cut".into(), vec![]),
         };
         match cutting(OpKind::Counterbore, f) {
-            Some(c) => format!("{bore} and counterbored with {}", tool(c).unwrap()),
-            None => bore,
+            Some(c) => (format!("{bore} and counterbored with {}", tool(c).unwrap()), std::mem::take(&mut last), vec![tool(c).unwrap()]),
+            None => (bore, last, vec![]),
         }
     };
     let diameter = |h: &Value| -> String { h["diameter"].as_f64().map_or("—".into(), crate::plan::display_position) };
     for n in 0..trace.decisions.len() {
         let d = &trace.decisions[n];
-        let Some(detail) = d.get("face_finish").filter(|_| d["outcome"] == "warning" && d.get("superseded_by").is_none()) else { continue };
+        // In force: a warning, or a note a live check held when the plan was last finished,
+        // which is judged afresh.
+        if !crate::finish::in_force(trace, d) { continue }
+        let earlier = crate::finish::held_by(trace, d);
+        let detail = &d["face_finish"];
         let base = detail["base"].as_str().unwrap_or_default().to_string();
+        let required = detail["finish"].as_str().and_then(crate::finish::ra);
+        // Whether the tools that cut a surface last hold the finish, as the shop states it: Some(true)
+        // when each is stated to leave it or finer, Some(false) when one is stated rougher, None
+        // when one states nothing (or the finish is not an Ra), and the words that say so.
+        // The tools that state no finish are named once, at the end.
+        let unstated = std::cell::RefCell::new(Vec::<String>::new());
+        let judge = |tools: &[String]| -> (Option<bool>, String) {
+            let Some(required) = required else { return (None, String::new()) };
+            if tools.is_empty() { return (Some(false), String::new()) }
+            let mut silent = false;
+            for t in tools {
+                match crate::finish::stated(library, t) {
+                    Some(f) if f > required + 1e-9 => return (Some(false), format!(" ({t} is stated to leave {}: not held)", crate::finish::words(f))),
+                    Some(_) => {}
+                    None => {
+                        silent = true;
+                        if !unstated.borrow().contains(t) { unstated.borrow_mut().push(t.clone()); }
+                    }
+                }
+            }
+            if silent { return (None, String::new()) }
+            let roughest = tools.iter().filter_map(|t| crate::finish::stated(library, t)).fold(0., f64::max);
+            (Some(true), format!(" (stated to leave {}: held)", crate::finish::words(roughest)))
+        };
         let mut done = vec![];
+        let mut verdicts: Vec<Option<bool>> = vec![];
         // Holes grouped by how they are finished, in the order the note names them.
         let holes: Vec<&Value> = detail["holes"].as_array().into_iter().flatten().collect();
-        let mut groups: Vec<(String, Vec<&Value>)> = vec![];
+        // (how they are finished, the tools that finish them), then the holes.
+        type How = (String, Vec<String>);
+        let mut groups: Vec<(How, Vec<&Value>)> = vec![];
         for h in &holes {
-            let how = hole_how(h["id"].as_str().unwrap_or_default());
+            let (words, mut bore, counterbore) = hole_how(h["id"].as_str().unwrap_or_default());
+            bore.extend(counterbore);
+            let how = (words, bore);
             match groups.iter_mut().find(|(g, _)| *g == how) {
                 Some((_, members)) => members.push(h),
                 None => groups.push((how, vec![h])),
             }
         }
-        if let [(how, members)] = groups.as_slice() {
-            done.push(format!("{} {how}", if members.len() == 1 { "the hole is" } else { "the holes are" }));
+        if let [((how, last), members)] = groups.as_slice() {
+            let (held, words) = judge(last);
+            verdicts.push(held);
+            done.push(format!("{} {how}{words}", if members.len() == 1 { "the hole is" } else { "the holes are" }));
         } else {
-            for (how, members) in &groups {
+            for ((how, last), members) in &groups {
                 // Named by size: `the 2 ⌀4.4 holes and the ⌀3.3 hole are …`.
                 let mut sizes: Vec<(String, usize)> = vec![];
                 for h in members {
@@ -1065,43 +1111,87 @@ fn describe_face_finishes(plan: &Plan, library: &Value, trace: &mut Trace) {
                     }
                 }
                 let named: Vec<String> = sizes.iter().map(|(d, k)| if *k == 1 { format!("the ⌀{d} hole") } else { format!("the {k} ⌀{d} holes") }).collect();
-                done.push(format!("{} {} {how}", crate::plan::listed(&named), if members.len() == 1 { "is" } else { "are" }));
+                let (held, words) = judge(last);
+                verdicts.push(held);
+                done.push(format!("{} {} {how}{words}", crate::plan::listed(&named), if members.len() == 1 { "is" } else { "are" }));
             }
         }
         for part in detail["hole_faces"].as_array().into_iter().flatten() {
             let face = part["face"].as_u64().unwrap_or_default();
-            done.push(format!("face {face}'s hole is {}", hole_how(part["hole"].as_str().unwrap_or_default())));
+            let (how, bore, counterbore) = hole_how(part["hole"].as_str().unwrap_or_default());
+            // A bore face is left by what cuts the bore; any other face of the hole by either.
+            let last = if part["bore"] == true { bore } else { [bore, counterbore].concat() };
+            let (held, words) = judge(&last);
+            verdicts.push(held);
+            done.push(format!("face {face}'s hole is {how}{words}"));
         }
         for plane in detail["planes"].as_array().into_iter().flatten() {
             let face = plane["face"].as_u64().unwrap_or_default();
             let v = |key: &str| -> Option<[f64; 3]> { let a = plane[key].as_array()?; Some([a.first()?.as_f64()?, a.get(1)?.as_f64()?, a.get(2)?.as_f64()?]) };
             let (Some(normal), Some(point)) = (v("normal"), v("point")) else {
+                verdicts.push(None);
                 done.push(format!("face {face}'s position is not known, so what cuts it is not worked out"));
                 continue;
             };
-            let by = plane_cut_by(plan, face, normal, point).map(|(_, words)| words);
-            done.push(by.unwrap_or_else(|| format!("no facing, flat or wall pass is planned on face {face}")));
+            // Every pass over it, in every setup, is judged: a later rougher pass leaves its own finish.
+            let cuts = plane_cuts(plan, face, normal, point);
+            match cuts.as_slice() {
+                [] => {
+                    // Left as roughing leaves it: nothing is stated of that.
+                    verdicts.push(None);
+                    done.push(format!("no facing, flat or wall pass is planned on face {face}"));
+                }
+                cuts => {
+                    let by: Vec<String> = cuts.iter().map(|(_, _, t)| t.clone()).collect();
+                    let (held, said) = judge(&by);
+                    verdicts.push(held);
+                    let words: Vec<String> = cuts.iter().map(|(_, w, t)| format!("{w} with {t}")).collect();
+                    done.push(format!("{}{said}", words.join(", and ")));
+                }
+            }
         }
         for face in detail["faces"].as_array().into_iter().flatten().filter_map(Value::as_u64) {
+            verdicts.push(None);
             done.push(format!("face {face} is not a hole or a plane, so what cuts it is not worked out"));
         }
-        let says = if done.is_empty() { format!("{base}: not checked") } else { format!("{base}: not checked; {}", done.join("; ")) };
+        let held = !verdicts.is_empty() && verdicts.iter().all(|v| *v == Some(true));
+        let verdict = if held { "held" } else if verdicts.contains(&Some(false)) { "not held" } else { "not checked" };
+        let unstated = unstated.into_inner();
+        if !unstated.is_empty() {
+            done.push(format!("the library states no finish (finish_ra_um) for {}", crate::plan::listed(&unstated)));
+        }
+        let says = if done.is_empty() { format!("{base}: {verdict}") } else { format!("{base}: {verdict}; {}", done.join("; ")) };
         let old = trace.decisions[n]["says"].as_str().unwrap_or_default().to_string();
-        if let Some(w) = trace.warnings.iter_mut().find(|w| **w == old) {
-            w.clone_from(&says);
+        if held {
+            // No longer a warning: the check that holds it says so, in its place (and in place of
+            // the check made when the plan was last finished).
+            let features = trace.decisions[n]["features"].clone();
+            let id = trace.decide("requirement.finish", "part", "checked", &says, json!({"features": features, "finish": {"needed_ra_um": required}}));
+            if let Some(e) = earlier { trace.decisions[e]["superseded_by"] = json!(id) }
+            trace.decisions[n]["superseded_by"] = json!(id);
+            trace.decisions[n]["says"] = json!(says);
+            if earlier.is_none() && let Some(w) = trace.warnings.iter().position(|w| *w == old) { trace.warnings.remove(w); }
+            continue;
+        }
+        match earlier {
+            // Held when last finished, no longer: the warning is back, and the check made then is
+            // superseded by it.
+            Some(e) => {
+                let id = trace.decisions[n]["id"].clone();
+                trace.decisions[e]["superseded_by"] = id;
+                if let Some(o) = trace.decisions[n].as_object_mut() { o.remove("superseded_by"); }
+                trace.warnings.push(says.clone());
+            }
+            None => if let Some(w) = trace.warnings.iter_mut().find(|w| **w == old) { w.clone_from(&says) },
         }
         trace.decisions[n]["says"] = json!(says);
     }
 }
 
-/// The first setup that cuts a plane face, and how, in words (`plane_cuts`).
-pub(crate) fn plane_cut_by(plan: &Plan, face: u64, normal: [f64; 3], point: [f64; 3]) -> Option<(String, String)> {
-    plane_cuts(plan, face, normal, point).into_iter().next()
-}
-
 /// Every setup that cuts a plane face, in order, and how, in words: faced, finished as a flat,
-/// or finished with an outside wall. Empty when no tooled pass is planned on it.
-pub(crate) fn plane_cuts(plan: &Plan, face: u64, normal: [f64; 3], point: [f64; 3]) -> Vec<(String, String)> {
+/// or finished with an outside wall, with the tool that does it. Empty when no tooled pass is
+/// planned on it.
+pub(crate) fn plane_cuts(plan: &Plan, face: u64, normal: [f64; 3], point: [f64; 3]) -> Vec<(String, String, String)> {
     let tool = |op: &Operation| op.tool.clone().flatten();
     let mut found = vec![];
     for setup in &plan.setups {
@@ -1114,20 +1204,20 @@ pub(crate) fn plane_cuts(plan: &Plan, face: u64, normal: [f64; 3], point: [f64; 
         let by = if (up - 1.).abs() <= 1e-6 {
             let at = |level: f64| (level - z).abs() <= 0.01;
             tooled.into_iter().find_map(|o| match &o.cut {
-                Cut::Facing { floor_z } if at(*floor_z) => Some(format!("face {face} is faced in the {} setup", setup.id)),
-                Cut::Flats { levels, .. } if levels.iter().any(|l| at(*l)) => Some(format!("face {face} is finished as a flat in the {} setup", setup.id)),
+                Cut::Facing { floor_z } if at(*floor_z) => Some((format!("face {face} is faced in the {} setup", setup.id), tool(o)?)),
+                Cut::Flats { levels, .. } if levels.iter().any(|l| at(*l)) => Some((format!("face {face} is finished as a flat in the {} setup", setup.id), tool(o)?)),
                 _ => None,
             })
         } else if up.abs() <= 1e-6 {
             // A side face: on a straight run of an outside wall's outline, above its floor.
             tooled.into_iter().find_map(|o| match &o.cut {
-                Cut::WallFinish(w) if z > w.floor_z && on_outline(&w.outer, (x, y)) => Some(format!("face {face} is finished with the outside wall in the {} setup", setup.id)),
+                Cut::WallFinish(w) if z > w.floor_z && on_outline(&w.outer, (x, y)) => Some((format!("face {face} is finished with the outside wall in the {} setup", setup.id), tool(o)?)),
                 _ => None,
             })
         } else {
             None
         };
-        if let Some(words) = by { found.push((setup.id.clone(), words)) }
+        if let Some((words, by_tool)) = by { found.push((setup.id.clone(), words, by_tool)) }
     }
     found
 }

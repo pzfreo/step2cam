@@ -269,6 +269,22 @@
    ]
   },
   {
+   "id": "process.ream_for_finish",
+   "version": 1,
+   "stage": "process",
+   "rationale": "A through hole whose faces (or bore face) the drawing gives a finer surface finish (an Ra) than the drill or end mill that would cut it is stated to leave is reamed, when the reamer the library would run for its size, depth and a fit is stated to leave that finish or finer: only the holes the finish names, drilled apart from the rest to the reamer's pilot, then reamed, after their drilling and counterbores, like a fitted hole (process.ream). A ream for a finish asks no fit, so none is warned of when it is not made. What a tool leaves is the shop's own statement (finish_ra_um in the tool library), not a catalogue or handbook figure; a hole already reamed or threaded is left as it is, and with no such reamer the finish is reported as not held or not checked (requirement.finish).",
+   "code": "finish.rs ream_for_finish; settle.rs finish_with",
+   "sources": [{"kind": "step2cam", "ref": "#183: a fit and a surface finish choose the hole process; the finish a tool leaves is stated by the shop, per tool"}]
+  },
+  {
+   "id": "requirement.finish",
+   "version": 1,
+   "stage": "requirements",
+   "rationale": "A surface finish the drawing states on particular faces is held when every tool that cuts those surfaces last (a hole's last bore pass and its counterbore; the facing, flat or outside-wall pass on a plane) is stated by the shop to leave that Ra or finer (finish_ra_um in the tool library). Held on every surface, it is checked and no longer a warning; stated rougher on one, or not cut there, it is not held; a tool that states nothing, or a finish that is not an Ra, leaves it not checked. Both stay warnings that say which tool and why.",
+   "code": "settle.rs describe_face_finishes; finish.rs ra",
+   "sources": [{"kind": "step2cam", "ref": "#183: report whether a stated finish is met, from the finish each tool is stated to leave"}]
+  },
+  {
    "id": "process.ream",
    "version": 1,
    "stage": "process",
