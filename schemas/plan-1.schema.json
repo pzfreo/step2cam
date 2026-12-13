@@ -3195,6 +3195,13 @@
       "type": "string"
      }
     },
+    "tolerances_at_risk": {
+     "description": "Unresolved warnings of setup.tolerance_across_setups in this candidate's plan: position tolerances whose feature and datums it cuts in different setups.",
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    },
     "features_left_out": {
      "type": "array",
      "items": {

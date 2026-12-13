@@ -158,7 +158,7 @@ before offering this route. The page shows a short reason and keeps the full exp
 in the tooltip and plan JSON. No resource schema extension is needed in this change.
 
 Each available candidate records `finished`, `outline_left_mm`, distinct
-`features_left_out` with all skipped reasons, `features_cut`, `covered_by_roughing`,
+`features_left_out` with all skipped reasons, `tolerances_at_risk`, `features_cut`, `covered_by_roughing`,
 `setups`, `extra_stock_mm`, `stock_height_mm`, `estimated_seconds`, `tools`,
 `tool_changes`, `tools_needed`, `grips`, `risks`, and `shop_needs`. `tools_needed` copies
 that candidate run's full missing-tool queries (descriptions, feature IDs and operation
@@ -183,8 +183,9 @@ are excluded. Tool changes count transitions between consecutive move tool IDs a
 the whole run, excluding the initial tool load. Candidate consequences are summaries;
 the chosen run retains its full programs, logs, trace and checks.
 
-`setup.workholding@1` compares available candidates lexicographically: finished route,
-then fewest distinct features left out, fewest setups, least extra stock, shortest
+`setup.workholding@2` compares available candidates lexicographically: finished route,
+then fewest distinct features left out, fewest position tolerances at risk across setups
+(`tolerances_at_risk`: the candidate's unresolved `setup.tolerance_across_setups` warnings), fewest setups, least extra stock, shortest
 estimated machining time. Exact ties retain stable candidate order. The choice is traced
 on subject `part`, source `rule`. All three demo plates default to flip-and-face because
 ordinary grip leaves the outline attached. Supplied decisions can select any available
