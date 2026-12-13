@@ -155,9 +155,10 @@ fn simulate_all(plan: &mut Plan, library: &Value, programs: &mut Vec<Value>, log
             // the carried stock holds it, as the next setup's facing takes it to.
             if setup_stock::sawn_apart(frame) {
                 let margin = frames.get(setup_index + 1).and_then(|s| s.flip_seating.as_ref()).and_then(|s| s["residual_margin_mm"].as_f64()).unwrap_or(0.);
-                for axis in 0..2 {
-                    bounds[0][axis] -= margin;
-                    bounds[1][axis] += margin;
+                let [lo, hi] = &mut bounds;
+                for (l, h) in lo.iter_mut().zip(hi.iter_mut()).take(2) {
+                    *l -= margin;
+                    *h += margin;
                 }
             }
             job.crop_stock_to = Some(bounds);
