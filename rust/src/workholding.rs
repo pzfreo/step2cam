@@ -103,6 +103,8 @@ fn consequences(
             rule_name(&d["rule"]) == Some("setup.tolerance_across_setups")
                 && d["outcome"] == "warning"
                 && d["superseded_by"].is_null()
+                // A split: more than one setup cuts it (a tolerance nothing cuts is not one).
+                && d["setups"].as_array().is_some_and(|s| s.len() > 1)
         })
         .map(|d| d["says"].clone())
         .collect();

@@ -3,7 +3,8 @@
 //! (`plan/requirements.rs positions_across_setups`) is checked each time the plan is finished:
 //! which setups cut its faces and its datums' faces, and, where that is more than one, whether the
 //! re-zero the shop states for the machine (`setup_repeatability_mm`, the radial offset a re-zero
-//! can add) is within what the tolerance allows. A split is warned of; the plan is not changed.
+//! can add) is within what the tolerance allows. A split is warned of; the plan is not changed,
+//! but among workholding candidates the one with fewer splits at risk is preferred (`candidates.rs`).
 use crate::model::{Cut, Plan};
 use crate::plan::display_position as dp;
 use crate::trace::Trace;

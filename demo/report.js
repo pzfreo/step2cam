@@ -137,7 +137,7 @@ export function workholdingText(c) {
   const atRisk = c.tolerances_at_risk?.length || 0;
   const softJaws = c.grips?.some((g) => g.finished_wall) ? " · soft jaws advised" : "";
   const summary = c.available
-    ? `${c.finished ? "finished" : c.reason ?? "—"}${c.finished && leftOut ? ` · ${leftOut} features left out` : ""}${atRisk ? ` · ${atRisk} position tolerance${atRisk === 1 ? "" : "s"} across setups` : ""} · ${c.setups ?? "—"} setup${c.setups === 1 ? "" : "s"} · +${c.extra_stock_mm == null ? "—" : Number(c.extra_stock_mm.toFixed(3))} mm stock · ${duration}${softJaws}${needs.length ? ` · needs ${needs.join("; ")}` : ""}`
+    ? `${c.finished ? "finished" : c.reason ?? "—"}${c.finished && leftOut ? ` · ${leftOut} features left out` : ""}${c.finished && atRisk ? ` · ${atRisk} position tolerance${atRisk === 1 ? "" : "s"} across setups` : ""} · ${c.setups ?? "—"} setup${c.setups === 1 ? "" : "s"} · +${c.extra_stock_mm == null ? "—" : Number(c.extra_stock_mm.toFixed(3))} mm stock · ${duration}${softJaws}${needs.length ? ` · needs ${needs.join("; ")}` : ""}`
     : c.short_reason || c.reason;
   const label = c.id === "fixture_plate" ? "Fixture plate" : c.label;
   return { label, summary };
