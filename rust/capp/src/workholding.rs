@@ -229,9 +229,16 @@ impl Proposal {
 }
 
 /// Validate a supplied proposal with the ordinary clamp path; refusal falls back to the rule.
-pub fn supplied_clamp(setup: &mut Setup, vise: Option<&Value>, trace: &mut Trace) -> Option<String> {
+/// A clamping supplied for the setup by its id, or for the main (first) setup as `main`, as the
+/// page states it before it knows which direction is main.
+pub fn supplied_clamp(setup: &mut Setup, vise: Option<&Value>, trace: &mut Trace, main: bool) -> Option<String> {
     let subject = setup.id.as_str();
-    if let Some(n) = trace.supplied_for(RULE, subject, None) {
+    let own = trace.supplied_for(RULE, subject, None);
+    let for_main = if main { trace.supplied_for(RULE, "main", None) } else { None };
+    if let (Some(_), Some(m)) = (own, for_main) {
+        trace.refuse(m, &format!("the clamping supplied for the {subject} setup by its id is used"));
+    }
+    if let Some(n) = own.or(for_main) {
         let choice = trace.supplied[n]["choice"].clone();
         if let Some(reason) = clamp(setup, vise, Some(&choice), trace) {
             trace.refuse(n, &reason);

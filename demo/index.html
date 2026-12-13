@@ -69,6 +69,32 @@
       <input id="copies" placeholder="e.g. 1 × 4, 6 mm gap" autocomplete="off"
         title="Several copies from one blank: rows × columns, then the gap between neighbours in mm (6 mm if not given). They are cut in one clamping, joined by the stock below them, and broken out by hand; a part that needs more than one setup is planned singly.">
     </div>
+    <div class="views stock-material" role="group" aria-label="Main side">
+      <label for="main-side">Main side</label>
+      <!-- The direction the part is roughed from. Left as chosen, the side the most holes are cut from. -->
+      <select id="main-side" title="The side the part is roughed and mostly cut from. Chosen by the planner, it is the side the most holes can be cut from.">
+        <option value="">chosen by the planner</option><option value="top">top</option><option value="bottom">bottom</option>
+        <option value="front">front</option><option value="back">back</option><option value="left">left</option><option value="right">right</option>
+      </select>
+    </div>
+    <div class="views stock-material" role="group" aria-label="Not machined">
+      <label for="not-machined">Not machined</label>
+      <!-- Sides the part is not entered from: no setup is planned from them. -->
+      <input id="not-machined" placeholder="e.g. left, right" autocomplete="off"
+        title="Sides the part is not machined from, among top, bottom, front, back, left and right: no setup is planned from them, and a feature reached only from one is left out with the reason.">
+    </div>
+    <div class="views stock-material" role="group" aria-label="Vise">
+      <label for="vise">Vise</label>
+      <!-- The machine's vise: jaw width × jaw height, then how far it opens. Left empty, the machine's own. -->
+      <input id="vise" placeholder="e.g. 100 × 20 mm jaws, opens 150" autocomplete="off"
+        title="The vise on the machine: jaw width × jaw height in mm, then how far it opens in mm. It replaces the machine's vise for planning; left empty, the machine's own is used.">
+    </div>
+    <div class="views stock-material" role="group" aria-label="Grip">
+      <label for="grip">Grip</label>
+      <!-- How the main setup is held: across X or Y, how deep, and on what parallels. Left empty, the planner chooses. -->
+      <input id="grip" placeholder="e.g. across Y, 6 mm deep, 10 mm parallels" autocomplete="off"
+        title="How the vise holds the stock in the main setup: the jaws close across X or Y, how many mm of the stock they grip, and optionally the height of the parallels under it. Checked like the planner's own choice; refused with the reason if it cannot hold.">
+    </div>
     <label class="open">Open STEP file<input id="file" type="file" accept=".step,.stp,.STEP,.STP"></label>
     <details id="desktop-menu" class="desktop-only">
       <summary aria-label="Page menu">☰ Menu</summary>

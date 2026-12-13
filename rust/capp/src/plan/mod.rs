@@ -98,6 +98,9 @@ pub struct Options {
     pub stock: Option<[f64; 3]>,
     /// Several copies of the part from one blank (#194): planned as one clamping of all of them.
     pub layout: Option<Layout>,
+    /// The directions the part is not entered from (a supplied `setup.direction`): no setup is
+    /// planned from them, and a feature reached only from them is skipped.
+    pub not_machined: Vec<String>,
 }
 
 /// Copies of the part laid out on one blank: `rows` across the roughing setup's Y, `columns`
@@ -111,7 +114,7 @@ pub struct Layout {
 
 impl Default for Options {
     fn default() -> Self {
-        Self { margin: 2., top_stock: 1., bottom_stock: 0., skin: 0.5, stock_width_limit: None, rough_from: "top".into(), stock: None, layout: None }
+        Self { margin: 2., top_stock: 1., bottom_stock: 0., skin: 0.5, stock_width_limit: None, rough_from: "top".into(), stock: None, layout: None, not_machined: vec![] }
     }
 }
 
@@ -149,6 +152,8 @@ pub(crate) fn sides(s: [f64; 3]) -> String {
 struct Context<'a> {
     frames: &'a HashMap<&'static str, Frame>,
     preferred: &'a [&'static str],
+    /// Directions stated as not machined: no setup is planned from them.
+    not_machined: &'a [String],
     triangles: Option<&'a [Tri]>,
     part_faces: &'a HashMap<&'static str, f64>,
     all_features: &'a [Value],
@@ -473,8 +478,10 @@ fn build_one(analysis: &Value, mesh: Option<&Value>, options: &Options) -> Resul
         Some(m) if !missing => Some(mesh_triangles(m)?),
         _ => None,
     };
+    // The roughing setup first, then the others; none from a direction stated as not machined.
+    let left_out = |name: &str| options.not_machined.iter().any(|n| n == name);
     let preferred: Vec<&'static str> = std::iter::once(rough_from)
-        .chain(SETUPS.iter().map(|s| s.0).filter(|n| *n != rough_from))
+        .chain(SETUPS.iter().map(|s| s.0).filter(|n| *n != rough_from && !left_out(n)))
         .collect();
     let faces: HashMap<u64, &Value> = analysis
         .get("faces")
@@ -485,7 +492,7 @@ fn build_one(analysis: &Value, mesh: Option<&Value>, options: &Options) -> Resul
         .collect();
 
     let all_features: &[Value] = analysis["features"].as_array().ok_or("features is not a list")?;
-    let cx = Context { frames: &frames, preferred: &preferred, triangles: triangles.as_deref(), part_faces: &part_faces, all_features };
+    let cx = Context { frames: &frames, preferred: &preferred, not_machined: &options.not_machined, triangles: triangles.as_deref(), part_faces: &part_faces, all_features };
     let mut by_setup: HashMap<&'static str, Vec<Hole>> = HashMap::new();
     let mut slots: HashMap<&'static str, Vec<model::Cut>> = HashMap::new();
     let mut trace = Trace::default();
@@ -515,10 +522,22 @@ fn build_one(analysis: &Value, mesh: Option<&Value>, options: &Options) -> Resul
         trace.warn("process.no_mesh_checks", "part", "no mesh: hole approaches and what lies beyond through holes were not checked against the part".to_string(), json!({}));
     }
     let mut in_slot: Vec<String> = vec![];
+    // With every side machined, to tell a recess reached only from a side stated as not machined.
+    let every_side: Vec<&'static str> = std::iter::once(rough_from).chain(SETUPS.iter().map(|s| s.0).filter(|n| *n != rough_from)).collect();
+    let cx_all = Context { frames: &frames, preferred: &every_side, not_machined: &[], triangles: triangles.as_deref(), part_faces: &part_faces, all_features };
+    let left_out_recess = |planned: Option<(&'static str, model::Cut)>, in_slot: &mut Vec<String>, trace: &mut Trace| {
+        let Some((name, op)) = planned.filter(|(name, _)| left_out(name)) else { return };
+        for f in op.features().unwrap_or_default() {
+            trace.skip("setup.direction", f, format!("entered only from the {name} side, which is stated as not machined"));
+            in_slot.push(f.clone());
+        }
+    };
     for feature in all_features.iter().filter(|x| x["family"] == "slots") {
         if let Some((name, op)) = slot_operation(feature, &cx)? {
             in_slot.extend(op.features().unwrap_or_default().iter().cloned());
             slots.entry(name).or_default().push(op);
+        } else if !options.not_machined.is_empty() {
+            left_out_recess(slot_operation(feature, &cx_all)?, &mut in_slot, &mut trace);
         }
     }
     // Slots that are not round-ended, notches and V-channels: what roughing's mill cannot get into.
@@ -531,6 +550,9 @@ fn build_one(analysis: &Value, mesh: Option<&Value>, options: &Options) -> Resul
         if let Some((name, op)) = planned {
             in_slot.extend(op.features().unwrap_or_default().iter().cloned());
             slots.entry(name).or_default().push(op);
+        } else if !options.not_machined.is_empty() {
+            let again = if feature["family"] == "v_channels" { v_channel_operation(feature, &cx_all)? } else { notch_operation(feature, &cx_all)? };
+            left_out_recess(again, &mut in_slot, &mut trace);
         }
     }
     for feature in all_features {
