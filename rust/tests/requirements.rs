@@ -305,10 +305,88 @@ fn a_finish_no_drill_holds_chooses_a_reamer_stated_to_hold_it() {
     let drilled = ops.iter().find(|o| o["kind"] == "holes" && o["features"] == json!(["holes:9"])).unwrap();
     assert_eq!(drilled["tool"], "drill7.8");
     let why = done["decisions"].as_array().unwrap().iter().find(|d| d["rule"].as_str().is_some_and(|r| r.starts_with("process.ream_for_finish@"))).unwrap();
-    assert_eq!(why["says"], "the ⌀8 hole in the top setup is reamed with reamer8h7, stated to leave Ra 0.4, for the Ra 1.6 its faces need: there is no ⌀8 drill; it is drilled to its pilot first");
+    assert_eq!(why["says"], "the ⌀8 hole in the top setup is reamed with reamer8h7, stated to leave Ra 0.4, for the Ra 1.6 its faces need: em6, which would cut it, is stated to leave Ra 3.2; it is drilled to its pilot first");
     // Reamed, the finish is held: no longer a warning.
     assert!(finish_warnings(&done).iter().all(|w| !w.starts_with("surface finish Ra 1.6")), "{:#?}", finish_warnings(&done));
+    valid(&done);
     // Finishing again adds no second ream.
     let again = common::finished(&done, &tools);
     assert_eq!(again["setups"][0]["operations"].as_array().unwrap().iter().filter(|o| o["kind"] == "ream").count(), 1);
+}
+
+fn valid(plan: &Value) {
+    let schema: Value = serde_json::from_str(&std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../schemas/plan-1.schema.json")).unwrap()).unwrap();
+    let validator = jsonschema::validator_for(&schema).unwrap();
+    let errors: Vec<String> = validator.iter_errors(plan).map(|e| format!("{e} at {}", e.instance_path())).take(5).collect();
+    assert!(errors.is_empty(), "{}", errors.join("\n"));
+}
+
+fn checks(plan: &Value) -> Vec<&Value> {
+    plan["decisions"].as_array().unwrap().iter().filter(|d| d["rule"].as_str().is_some_and(|r| r.starts_with("requirement.finish@")) && d.get("superseded_by").is_none()).collect()
+}
+
+#[test]
+fn a_held_finish_is_judged_again_when_the_plan_is_finished_again() {
+    let plan = capp::plan::plan(&face_finishes(), None, &Default::default()).unwrap();
+    let held = common::finished(&plan, &stating(common::example_tools(), &[("em6", 0.8)]));
+    valid(&held);
+    assert_eq!(checks(&held).len(), 1);
+    // The shop now states em6 rougher: the warning is back and the check is no longer live.
+    let rougher = common::finished(&held, &stating(common::example_tools(), &[("em6", 3.2)]));
+    assert!(finish_warnings(&rougher).contains(&"surface finish Ra 1.6 on the ⌀8 hole (face 9): not held; the hole is bored with em6 (em6 is stated to leave Ra 3.2: not held)".to_string()), "{:#?}", finish_warnings(&rougher));
+    assert!(checks(&rougher).is_empty());
+    valid(&rougher);
+    // And held once more: one live check, no warning.
+    let again = common::finished(&rougher, &stating(common::example_tools(), &[("em6", 0.4)]));
+    assert!(finish_warnings(&again).iter().all(|w| !w.starts_with("surface finish Ra 1.6")));
+    assert_eq!(checks(&again).len(), 1);
+    assert!(checks(&again)[0]["says"].as_str().unwrap().contains("stated to leave Ra 0.4: held"));
+}
+
+/// The plate with a finish on one of its six ⌀6.6 holes (face 6), a ⌀6.4 pilot drill and a
+/// ⌀6.6 reamer stated to leave Ra 0.4.
+fn one_of_six(flutes: f64) -> (Value, Value) {
+    let mut analysis = fixture("plate.analysis.json");
+    analysis["existing"].as_array_mut().unwrap().push(json!({"kind": "note", "type": "surface finish", "faces": [6], "number": 101, "finish": "Ra 1.6"}));
+    let mut tools = stating(common::example_tools(), &[("drill6.6", 6.3)]);
+    let list = tools["tools"].as_array_mut().unwrap();
+    let mut drill = list.iter().find(|t| t["id"] == "drill6.6").unwrap().clone();
+    drill["id"] = json!("drill6.4");
+    drill["diameter"] = json!(6.4);
+    drill["number"] = json!(11);
+    list.push(drill);
+    let mut reamer = common::example_reamer(6.6, "H7", 6.4);
+    reamer["finish_ra_um"] = json!(0.4);
+    reamer["flute_length"] = json!(flutes);
+    list.push(reamer);
+    (unfitted(analysis), tools)
+}
+
+#[test]
+fn only_the_holes_a_finish_names_are_reamed() {
+    let (analysis, tools) = one_of_six(30.);
+    let plan = capp::plan::plan(&analysis, None, &Default::default()).unwrap();
+    let done = common::finished(&plan, &tools);
+    let ops = done["setups"][0]["operations"].as_array().unwrap();
+    let reams: Vec<&Value> = ops.iter().filter(|o| o["kind"] == "ream").collect();
+    assert_eq!(reams.len(), 1);
+    assert_eq!(reams[0]["features"], json!(["holes:6"]));
+    let at = |id: &str| ops.iter().find(|o| o["kind"] == "holes" && o["features"].as_array().unwrap().contains(&json!(id))).unwrap();
+    assert_eq!((&at("holes:6")["tool"], &at("holes:6")["features"]), (&json!("drill6.4"), &json!(["holes:6"])));
+    assert_eq!(at("holes:7")["tool"], "drill6.6");
+    assert_eq!(at("holes:7")["features"].as_array().unwrap().len(), 5);
+    let why = done["decisions"].as_array().unwrap().iter().find(|d| d["rule"].as_str().is_some_and(|r| r.starts_with("process.ream_for_finish@"))).unwrap();
+    assert!(why["says"].as_str().unwrap().starts_with("the ⌀6.6 hole in the top setup is reamed with reamer6.6h7, stated to leave Ra 0.4, for the Ra 1.6 its faces need: drill6.6, which would cut it, is stated to leave Ra 6.3"), "{}", why["says"]);
+    valid(&done);
+}
+
+#[test]
+fn a_reamer_too_short_for_the_hole_is_not_planned_and_no_fit_is_claimed() {
+    let (analysis, tools) = one_of_six(3.);
+    let plan = capp::plan::plan(&analysis, None, &Default::default()).unwrap();
+    let done = common::finished(&plan, &tools);
+    assert!(done["setups"][0]["operations"].as_array().unwrap().iter().all(|o| o["kind"] != "ream"));
+    let warnings: Vec<&str> = done["warnings"].as_array().unwrap().iter().filter_map(|w| w.as_str()).collect();
+    assert!(warnings.iter().all(|w| !w.starts_with("fit ")), "{warnings:#?}");
+    assert!(warnings.iter().any(|w| w.starts_with("surface finish Ra 1.6 on the ⌀6.6 hole (face 6): not held; the hole is drilled with drill6.6 (drill6.6 is stated to leave Ra 6.3: not held)")), "{warnings:#?}");
 }

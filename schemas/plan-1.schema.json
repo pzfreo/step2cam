@@ -2814,6 +2814,17 @@
      },
      "description": "requirement.not_acted_on: the Specify answers (their keys) the warning names."
     },
+    "finish": {
+     "type": "object",
+     "description": "process.ream_for_finish and requirement.finish: the roughness the drawing asks for and, for a ream, what its reamer is stated to leave, in µm Ra.",
+     "required": ["needed_ra_um"],
+     "additionalProperties": false,
+     "properties": {"needed_ra_um": {"type": ["number", "null"]}, "stated_ra_um": {"type": "number"}}
+    },
+    "reamer": {
+     "type": "string",
+     "description": "process.ream_for_finish: the reamer the ream is planned for."
+    },
     "face_finish": {
      "type": "object",
      "description": "requirement.not_acted_on for a surface finish the PMI states on particular faces: the faces it is on, so the warning can say what cuts them once tools are chosen.",
@@ -2823,7 +2834,7 @@
       "base": {"type": "string", "description": "The warning's words before what cuts the faces."},
       "finish": {"type": "string"},
       "holes": {"type": "array", "description": "Holes all of whose faces carry the finish.", "items": {"type": "object", "required": ["id", "diameter"], "additionalProperties": false, "properties": {"id": {"type": "string"}, "diameter": {"type": ["number", "null"]}}}},
-      "hole_faces": {"type": "array", "description": "Faces of a hole whose other faces the note does not cover.", "items": {"type": "object", "required": ["face", "hole", "diameter"], "additionalProperties": false, "properties": {"face": {"type": "integer"}, "hole": {"type": "string"}, "diameter": {"type": ["number", "null"]}}}},
+      "hole_faces": {"type": "array", "description": "Faces of a hole whose other faces the note does not cover.", "items": {"type": "object", "required": ["face", "hole", "diameter"], "additionalProperties": false, "properties": {"face": {"type": "integer"}, "hole": {"type": "string"}, "diameter": {"type": ["number", "null"]}, "bore": {"type": "boolean", "description": "The face is one of the hole's bore faces (not its counterbore, spotface or countersink)."}}}},
       "planes": {"type": "array", "description": "Plane faces, by outward normal and centroid in model coordinates.", "items": {"type": "object", "required": ["face", "normal", "point"], "additionalProperties": false, "properties": {"face": {"type": "integer"}, "normal": {"type": ["array", "null"], "items": {"type": "number"}}, "point": {"type": ["array", "null"], "items": {"type": "number"}}}}},
       "faces": {"type": "array", "description": "Other faces: neither a hole's nor a plane.", "items": {"type": "integer"}}
      }
