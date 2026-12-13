@@ -618,9 +618,11 @@ pub fn build(analysis: &Value, mesh: &Value, resources: &Value) -> Result<Plan, 
             None => return Err("no available parallels height satisfies Op 1 grip limits with standard stock".into()),
         };
         // Stock the user states must hold the sacrificial bottom stock too; a bar would not be theirs.
-        // (A layout's blank holds every copy: its stated stock is judged where the blank is.)
-        if let Some(given) = defaults.stock.filter(|_| defaults.layout.is_none()) {
-            let size = [hi[0]-lo[0]+2.*defaults.margin, hi[1]-lo[1]+2.*defaults.margin, hi[2]-lo[2]+defaults.top_stock+b];
+        // With a layout, it must hold the blank of every copy: columns along X, rows along Y.
+        if let Some(given) = defaults.stock {
+            let across = |axis: usize, n: u32| f64::from(n) * (hi[axis]-lo[axis]) + f64::from(n.saturating_sub(1)) * defaults.layout.map_or(0., |l| l.gap_mm);
+            let (columns, rows) = defaults.layout.map_or((1, 1), |l| (l.columns, l.rows));
+            let size = [across(0, columns)+2.*defaults.margin, across(1, rows)+2.*defaults.margin, hi[2]-lo[2]+defaults.top_stock+b];
             if let Err(why) = crate::plan::stated_fit(size, given, defaults.stock_width_limit) {
                 return Err(format!("the stated stock, {} mm, cannot be used for it: with the {} mm of sacrificial bottom stock to grip, {why}", crate::plan::sides(given), crate::plan::display_position(b)));
             }
@@ -744,13 +746,11 @@ pub fn build(analysis: &Value, mesh: &Value, resources: &Value) -> Result<Plan, 
     }
     // Sawn copies are left with no more stock round them than the margin, which facing covers.
     seat["residual_margin_mm"] = json!(options.margin);
-    if let Some(layout) = options.layout.filter(|_| copies > 1) {
+    if options.layout.is_some() && copies > 1 {
         let m = crate::plan::display_position(options.margin);
-        let saw = if layout.gap_mm / 2. <= options.margin + 1e-9 {
-            "saw down the middle of each gap".to_string()
-        } else {
-            format!("saw each copy free, leaving no more than {m} mm of stock round it, as this setup's facing covers {m} mm and no more")
-        };
+        // Each copy is sawn free on every side: the blank's outer edges can carry more than the
+        // margin (a standard bar rounds up), so sawing only down the gaps would not do.
+        let saw = format!("saw each copy free on every side, leaving no more than {m} mm of stock round it, as this setup's facing covers {m} mm and no more");
         bottom.before_setup = Some(json!({"kind": "saw_apart", "after_setup": main, "copies": copies,
             "says": format!("After {main}, the {copies} copies are joined by the stock below them: {saw}. Then finish each in turn in this setup: clamp it, run this setup's program, and repeat for the next copy ({copies} clampings).")}));
     }

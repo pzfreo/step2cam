@@ -303,10 +303,10 @@ machine, and each is finished in turn in the bottom setup: gripped by its finish
 faced to thickness, one clamping a copy (1 + n clampings for n copies, against 2n singly). The
 bottom setup's `before_setup` (`kind` `saw_apart`, with `copies`) says so on the setup sheet.
 The facing covers the plan's margin round each copy and no more, so the saw cut must leave no
-more than that round it: where half the gap is within the margin, the copies are sawn down the
-middle of each gap; otherwise each is sawn free close to its walls. The simulation starts the
-bottom setup from the first copy's stock, cropped to its footprint; its program is the same for
-every copy. The layout is judged as for one clamping (the gap, the vise, travel), on the
+more than that round it, on every side (the blank's outer edges can carry more, where a
+standard bar rounds up). The simulation starts the bottom setup from the first copy's stock,
+cropped to its footprint and the margin; its program is the same for every copy. A stated
+stock must hold the whole blank with the sacrificial stock, or flip-and-face is not offered. The layout is judged as for one clamping (the gap, the vise, travel), on the
 blank with the sacrificial stock, and flip-and-face is compared with the ordinary layout among
 the workholding candidates like any other part.
 Plan `stock_size` and clamping `parallels_size` record provenance; the setup sheet

@@ -170,9 +170,14 @@ fn copies_flipped_are_sawn_apart_and_each_faced_in_turn() {
     // Before the bottom setup: saw them free, leaving no more than the 2 mm margin the facing covers.
     let step = &setups[1]["before_setup"];
     assert_eq!((&step["kind"], &step["copies"], &step["after_setup"]), (&json!("saw_apart"), &json!(2), &json!("top")), "{step}");
-    assert!(step["says"].as_str().unwrap().contains("saw each copy free, leaving no more than 2 mm of stock round it"), "{step}");
+    assert!(step["says"].as_str().unwrap().contains("saw each copy free on every side, leaving no more than 2 mm of stock round it"), "{step}");
     assert_eq!(setups[1]["flip_seating"]["residual_margin_mm"], 2.);
-    // The bottom setup starts from the first copy's stock alone.
+    // The bottom setup starts from the first copy's stock alone, with the 2 mm round it that the
+    // saw leaves and its facing covers (the 100 × 60 mm part sits at the origin of that frame).
+    let stock = &setups[1]["stock"];
+    assert!(stock["min"][0].as_f64().unwrap() <= -2. && stock["max"][0].as_f64().unwrap() >= 102., "{stock}");
+    assert!(stock["min"][1].as_f64().unwrap() <= -2. && stock["max"][1].as_f64().unwrap() >= 62., "{stock}");
+    assert!(stock["max"][0].as_f64().unwrap() < 110., "only the first copy: {stock}");
     assert!(setups[1]["stock_note"].as_str().unwrap().contains("stock outside its footprint is dropped"), "{}", setups[1]["stock_note"]);
     for program in out["programs"].as_array().unwrap() {
         assert_eq!(program["material"]["gouge"]["definite_cells"], 0, "{}", program["setup"]);
@@ -192,4 +197,21 @@ fn a_gap_too_close_for_the_wall_finish_is_planned_singly_with_flip_offered_too()
     let plan = &out["plan"];
     assert!(plan["setups"].as_array().unwrap().iter().all(|s| s.get("copies").is_none()));
     assert!(plan["warnings"].as_array().unwrap().iter().any(|w| w.as_str().unwrap().contains("a gap of at least 6 mm is needed")), "{:#?}", plan["warnings"]);
+}
+
+#[test]
+fn a_stated_stock_too_thin_for_the_flipped_blank_withholds_the_flip() {
+    // 12 mm holds the plates two up but not flip-and-face's sacrificial bottom stock: the
+    // ordinary layout uses the stated stock, and flip-and-face is not offered.
+    let (a, m) = (fixture("plate.analysis.json"), fixture("plate.mesh.json"));
+    let mut library = fixture("../../libraries/haas-vf2.json");
+    library["decisions"] = json!([
+        {"rule": "setup.layout", "subject": "part", "choice": {"copies": [1, 2], "gap_mm": 20}, "source": "user", "reason": "a batch"},
+        {"rule": "setup.standard_sizes", "subject": "part", "choice": {"size_mm": [230, 70, 12]}, "source": "user", "reason": "the bar on the bench"}]);
+    let out = step2cam::process(&a, &m, &library).unwrap();
+    let plan = &out["plan"];
+    assert_eq!(plan["setups"][0]["stock_size"]["kind"], "stated");
+    assert!(plan["setups"][0]["copies"].is_array());
+    let flip = decisions(plan, "setup.flip_face@");
+    assert!(flip.iter().any(|d| d["says"].as_str().unwrap().contains("the stated stock, 230 × 70 × 12 mm, cannot be used for it")), "{flip:#?}");
 }
