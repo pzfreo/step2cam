@@ -549,7 +549,11 @@ pub fn build(analysis: &Value, mesh: &Value, resources: &Value) -> Result<Plan, 
         }
         let vise = crate::machines::dimensioned_vise(resources)
             .ok_or("a mill with a dimensioned vise is required (jaw width, height and opening)")?;
-        if resources["overrides"]["clamping"]
+        // A grip stated for a setup (by its id, or `main`) is the user's, which flip-and-face would
+        // have to replace with its own, chosen with the bottom stock it sacrifices.
+        let stated_grip = resources["decisions"].as_array().into_iter().flatten()
+            .any(|d| d["rule"].as_str().is_some_and(|r| r.split('@').next() == Some("machine.clamping")));
+        if stated_grip || resources["overrides"]["clamping"]
             .as_object()
             .is_some_and(|p| !p.is_empty())
         {

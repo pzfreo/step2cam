@@ -522,10 +522,22 @@ fn build_one(analysis: &Value, mesh: Option<&Value>, options: &Options) -> Resul
         trace.warn("process.no_mesh_checks", "part", "no mesh: hole approaches and what lies beyond through holes were not checked against the part".to_string(), json!({}));
     }
     let mut in_slot: Vec<String> = vec![];
+    // With every side machined, to tell a recess reached only from a side stated as not machined.
+    let every_side: Vec<&'static str> = std::iter::once(rough_from).chain(SETUPS.iter().map(|s| s.0).filter(|n| *n != rough_from)).collect();
+    let cx_all = Context { frames: &frames, preferred: &every_side, not_machined: &[], triangles: triangles.as_deref(), part_faces: &part_faces, all_features };
+    let left_out_recess = |planned: Option<(&'static str, model::Cut)>, in_slot: &mut Vec<String>, trace: &mut Trace| {
+        let Some((name, op)) = planned.filter(|(name, _)| left_out(name)) else { return };
+        for f in op.features().unwrap_or_default() {
+            trace.skip("setup.direction", f, format!("entered only from the {name} side, which is stated as not machined"));
+            in_slot.push(f.clone());
+        }
+    };
     for feature in all_features.iter().filter(|x| x["family"] == "slots") {
         if let Some((name, op)) = slot_operation(feature, &cx)? {
             in_slot.extend(op.features().unwrap_or_default().iter().cloned());
             slots.entry(name).or_default().push(op);
+        } else if !options.not_machined.is_empty() {
+            left_out_recess(slot_operation(feature, &cx_all)?, &mut in_slot, &mut trace);
         }
     }
     // Slots that are not round-ended, notches and V-channels: what roughing's mill cannot get into.
@@ -538,6 +550,9 @@ fn build_one(analysis: &Value, mesh: Option<&Value>, options: &Options) -> Resul
         if let Some((name, op)) = planned {
             in_slot.extend(op.features().unwrap_or_default().iter().cloned());
             slots.entry(name).or_default().push(op);
+        } else if !options.not_machined.is_empty() {
+            let again = if feature["family"] == "v_channels" { v_channel_operation(feature, &cx_all)? } else { notch_operation(feature, &cx_all)? };
+            left_out_recess(again, &mut in_slot, &mut trace);
         }
     }
     for feature in all_features {

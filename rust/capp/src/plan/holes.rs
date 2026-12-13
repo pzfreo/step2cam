@@ -240,8 +240,9 @@ pub(super) fn hole_geometry(feature: &Value, cx: &Context, thread: Option<&Threa
             ), needs: None }));
         }
         if !blocked.is_empty() {
+            let also = if left_out.is_empty() { String::new() } else { format!("; from the {} side, which is stated as not machined, it is not entered", left_out.join(" or ")) };
             return Ok(Err(Refused { rule: "setup.hole.blocked_above", reason: format!(
-                "part material above its opening from {}: a three-axis tool cannot reach it",
+                "part material above its opening from {}: a three-axis tool cannot reach it{also}",
                 blocked.join(", ")
             ), needs: None }));
         }

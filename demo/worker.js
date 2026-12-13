@@ -75,11 +75,12 @@ self.onmessage = async ({ data: { id, name, bytes, library, workholding, materia
       tools.decisions = [...(tools.decisions || []).filter((d) => !(d.rule.split("@")[0] === "machine.clamping" && d.subject === "main")),
         { rule: "machine.clamping", subject: "main", choice: grip, source: "user", reason: "the grip entered on the page" }];
     }
-    // The vise entered on the page replaces the machine's own (its sizes; what else it states is kept).
+    // The vise entered on the page replaces the machine's own. Only which side its fixed jaw is
+    // on is kept: its name, clamping force and parallels belong to the vise that was there.
     if (vise) {
       for (const m of tools.machines || []) {
         const own = (m.workholding || []).find((w) => w.kind === "vise");
-        m.workholding = [...(m.workholding || []).filter((w) => w !== own), { ...(own || { kind: "vise" }), ...vise }];
+        m.workholding = [...(m.workholding || []).filter((w) => w !== own), { kind: "vise", ...(own?.fixed_jaw ? { fixed_jaw: own.fixed_jaw } : {}), ...vise }];
       }
     }
     const input = new Uint8Array(bytes);

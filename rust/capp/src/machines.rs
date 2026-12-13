@@ -77,6 +77,10 @@ pub(crate) fn place_with(plan: &mut Plan, resources: &Value, trace: &mut Trace) 
             let rule = if clamping_failure.is_some() { "machine.clamping" } else { "machine.travel" };
             let says = clamping_failure.unwrap_or_else(|| format!("the {setup_id} setup's stock does not fit {}: {}{hint}", name(mill), over.join(", ")));
             trace.warn(rule, &setup_id, format!("setup {setup_id} is not cut: {says}"), json!({}));
+            // A grip stated for the main setup, which is not cut, says so.
+            if index == 0 && let Some(n) = trace.supplied_for("machine.clamping", "main", None) {
+                trace.refuse(n, &format!("setup {setup_id} is not cut: {says}"));
+            }
             for op in &setup.operations {
                 if op.cut.kind() == OpKind::Roughing {
                     lost_roughing = Some((rule, says.clone()));

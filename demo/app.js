@@ -1927,24 +1927,33 @@ $("copies")?.addEventListener("change", () => {
 });
 // The sides, the vise and the grip, as run() reads them; each change plans the open part again.
 const SIDES = ["top", "bottom", "front", "back", "left", "right"];
+// Not the main side, and not all six.
 function notMachinedSides(text) {
   const words = text.toLowerCase().split(/[\s,;]+/).filter((w) => w && w !== "and");
-  return words.length && words.every((w) => SIDES.includes(w)) && new Set(words).size < SIDES.length;
+  return words.length && words.every((w) => SIDES.includes(w)) && new Set(words).size < SIDES.length && !words.includes($("main-side")?.value);
 }
 function viseSize(text) {
-  return /^\s*(?:jaws?\s*)?(\d+(?:[.,]\d+)?)\s*[×xX*]\s*(\d+(?:[.,]\d+)?)\s*(?:mm)?\s*(?:jaws?)?\s*(?:[,;]?\s*(?:opens?|opening)\s*(?:to\s*)?(\d+(?:[.,]\d+)?)\s*(?:mm)?)?\s*$/i.test(text);
+  const m = /^\s*(?:jaws?\s*)?(\d+(?:[.,]\d+)?)\s*[×xX*]\s*(\d+(?:[.,]\d+)?)\s*(?:mm)?\s*(?:jaws?)?\s*(?:[,;]?\s*(?:opens?|opening)\s*(?:to\s*)?(\d+(?:[.,]\d+)?)\s*(?:mm)?)?\s*$/i.exec(text);
+  const size = (v) => (v === undefined ? undefined : Number(v.replace(",", ".")));
+  return !!m && size(m[1]) > 0 && size(m[2]) > 0 && (m[3] === undefined || size(m[3]) > 0);
 }
 function gripText(text) {
-  return /^\s*(?:across\s*)?([xy])\s*[,;]?\s*(\d+(?:[.,]\d+)?)\s*(?:mm)?\s*(?:deep|grip(?:ped)?)?\s*(?:[,;]?\s*(?:on\s*)?(\d+(?:[.,]\d+)?)\s*(?:mm)?\s*parallels?)?\s*$/i.test(text);
+  return /^\s*(?:across\s*)?([xy])\s*[,;]?\s*(\d+(?:\.\d+)?)\s*(?:mm)?\s*(?:deep|grip(?:ped)?)?\s*(?:[,;]?\s*(?:on\s*)?(\d+(?:\.\d+)?)\s*(?:mm)?\s*parallels?)?\s*$/i.test(text);
 }
 for (const [box, valid, message] of [
-  ["not-machined", notMachinedSides, "Sides among top, bottom, front, back, left and right, such as left, right"],
+  ["not-machined", notMachinedSides, "Sides among top, bottom, front, back, left and right, not the main side and not all six: such as left, right"],
   ["vise", viseSize, "Jaw width × jaw height in mm, then how far it opens: such as 100 × 20 mm jaws, opens 150"],
   ["grip", gripText, "Across X or Y, the grip in mm, then any parallels: such as across Y, 6 mm deep, 10 mm parallels"],
   ["main-side", () => true, ""],
 ]) {
   $(box)?.addEventListener("change", () => {
     const input = $(box), text = String(input.value).trim();
+    // The main side can make the sides not machined stated already contradict it.
+    if (box === "main-side" && $("not-machined")) {
+      const sides = $("not-machined"), stated = String(sides.value).trim();
+      sides.setCustomValidity?.(stated && !notMachinedSides(stated) ? "Not the main side: it is the side the part is roughed from" : "");
+      sides.reportValidity?.();
+    }
     input.setCustomValidity?.(text && !valid(text) ? message : "");
     input.reportValidity?.();
     if (text && !valid(text)) return;
@@ -2067,7 +2076,7 @@ function run(name, bytes, own, workholding) {
   const vise = jaws && number(jaws[1]) > 0 && number(jaws[2]) > 0
     ? { jaw_width_mm: number(jaws[1]), jaw_height_mm: number(jaws[2]), ...(number(jaws[3]) > 0 ? { max_jaw_opening_mm: number(jaws[3]) } : {}) } : undefined;
   // The main setup's grip (`across Y, 6 mm deep, 10 mm parallels`), or the planner's choice.
-  const held = /^\s*(?:across\s*)?([xy])\s*[,;]?\s*(\d+(?:[.,]\d+)?)\s*(?:mm)?\s*(?:deep|grip(?:ped)?)?\s*(?:[,;]?\s*(?:on\s*)?(\d+(?:[.,]\d+)?)\s*(?:mm)?\s*parallels?)?\s*$/i.exec(String($("grip")?.value ?? ""));
+  const held = /^\s*(?:across\s*)?([xy])\s*[,;]?\s*(\d+(?:\.\d+)?)\s*(?:mm)?\s*(?:deep|grip(?:ped)?)?\s*(?:[,;]?\s*(?:on\s*)?(\d+(?:\.\d+)?)\s*(?:mm)?\s*parallels?)?\s*$/i.exec(String($("grip")?.value ?? ""));
   const grip = held && number(held[2]) > 0
     ? { axis: held[1].toLowerCase(), grip_height_mm: number(held[2]), ...(number(held[3]) > 0 ? { parallels_height_mm: number(held[3]) } : {}) } : undefined;
   worker.postMessage({ id, name, bytes, workholding, material, stock, layout, direction, vise, grip, library: { machine: machine.machine, file: machine.file } }, [bytes]);

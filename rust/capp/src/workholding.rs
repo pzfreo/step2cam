@@ -233,8 +233,12 @@ impl Proposal {
 /// page states it before it knows which direction is main.
 pub fn supplied_clamp(setup: &mut Setup, vise: Option<&Value>, trace: &mut Trace, main: bool) -> Option<String> {
     let subject = setup.id.as_str();
-    let supplied = trace.supplied_for(RULE, subject, None).or_else(|| if main { trace.supplied_for(RULE, "main", None) } else { None });
-    if let Some(n) = supplied {
+    let own = trace.supplied_for(RULE, subject, None);
+    let for_main = if main { trace.supplied_for(RULE, "main", None) } else { None };
+    if let (Some(_), Some(m)) = (own, for_main) {
+        trace.refuse(m, &format!("the clamping supplied for the {subject} setup by its id is used"));
+    }
+    if let Some(n) = own.or(for_main) {
         let choice = trace.supplied[n]["choice"].clone();
         if let Some(reason) = clamp(setup, vise, Some(&choice), trace) {
             trace.refuse(n, &reason);

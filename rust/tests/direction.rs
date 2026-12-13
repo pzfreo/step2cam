@@ -90,3 +90,40 @@ fn the_flip_plan_keeps_the_stated_main_side() {
     assert_eq!(chosen(&plan, "setup.direction@").len(), 1);
     assert_eq!(plan["supplied_decisions"][0]["accepted"], true, "{}", plan["supplied_decisions"]);
 }
+
+#[test]
+fn a_stated_grip_withholds_flip_and_face() {
+    // Flip-and-face chooses its own grip with the bottom stock it sacrifices; a stated one stands.
+    let mut library = with(json!([{"rule": "machine.clamping", "subject": "main", "choice": {"axis": "y", "grip_height_mm": 5}, "source": "user", "reason": "the grip entered on the page"}]));
+    library["machines"][0]["workholding"] = json!([{"kind": "vise", "max_jaw_opening_mm": 150, "jaw_width_mm": 100, "jaw_height_mm": 20}]);
+    library["overrides"] = json!({"workholding_option": "vise_flip_face"});
+    let plan = planned("plate", &library);
+    let flip = plan["decisions"].as_array().unwrap().iter().find(|d| d["rule"].as_str().is_some_and(|r| r.starts_with("setup.flip_face@"))).unwrap();
+    assert_eq!(flip["chosen"]["available"], false, "{flip:#}");
+    assert!(flip["chosen"]["unavailable_reason"].as_str().unwrap().starts_with("explicit clamping proposals"), "{flip:#}");
+    assert_eq!(plan["setups"].as_array().unwrap().len(), 1);
+    assert_eq!(plan["supplied_decisions"][0]["accepted"], true, "{}", plan["supplied_decisions"]);
+}
+
+#[test]
+fn a_grip_for_the_setup_by_its_id_is_used_over_one_for_main() {
+    let mut library = with(json!([
+        {"rule": "machine.clamping", "subject": "top", "choice": {"axis": "x", "grip_height_mm": 5}, "source": "user", "reason": "shop"},
+        {"rule": "machine.clamping", "subject": "main", "choice": {"axis": "y", "grip_height_mm": 6}, "source": "user", "reason": "page"},
+    ]));
+    library["machines"][0]["workholding"] = json!([{"kind": "vise", "max_jaw_opening_mm": 150, "jaw_width_mm": 150, "jaw_height_mm": 40}]);
+    let plan = planned("plate", &library);
+    let supplied = plan["supplied_decisions"].as_array().unwrap();
+    let by = |subject: &str| supplied.iter().find(|s| s["subject"] == subject).unwrap();
+    assert_eq!(by("top")["accepted"], true);
+    assert_eq!(by("main")["refusal_reason"], "the clamping supplied for the top setup by its id is used");
+}
+
+#[test]
+fn a_recess_entered_only_from_a_side_not_machined_says_so() {
+    // Roughed from the bottom with the top left out: the stepped plate's notches and slot open upward.
+    let library = with(json!([{"rule": "setup.direction", "subject": "part", "choice": {"main": "bottom", "not_machined": ["top"]}, "source": "user", "reason": "test"}]));
+    let plan = planned("synthetic/stepped-plate", &library);
+    let said: Vec<String> = plan["skipped"].as_array().unwrap().iter().filter(|s| s["reason"] == "entered only from the top side, which is stated as not machined").map(|s| s["feature"].as_str().unwrap().to_string()).collect();
+    assert!(said.iter().any(|f| !f.starts_with("holes:")), "{:#?}", plan["skipped"]);
+}
