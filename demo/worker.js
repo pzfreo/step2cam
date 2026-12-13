@@ -25,7 +25,7 @@ function loadLibrary(url) {
 }
 
 let planned = null;
-self.onmessage = async ({ data: { id, name, bytes, library, workholding, material, stock, layout, post, setup } }) => {
+self.onmessage = async ({ data: { id, name, bytes, library, workholding, material, stock, layout, direction, vise, grip, post, setup } }) => {
   if (post) {
     try {
       if (!planned || planned.id !== id) throw new Error("The plan has changed; open the setup again.");
@@ -66,6 +66,22 @@ self.onmessage = async ({ data: { id, name, bytes, library, workholding, materia
     if (stock) {
       tools.decisions = [...(tools.decisions || []).filter((d) => !(d.rule.split("@")[0] === "setup.standard_sizes" && d.subject === "part")),
         { rule: "setup.standard_sizes", subject: "part", choice: { size_mm: stock }, source: "user", reason: "the stock size entered on the page" }];
+    }
+    if (direction) {
+      tools.decisions = [...(tools.decisions || []).filter((d) => !(d.rule.split("@")[0] === "setup.direction" && d.subject === "part")),
+        { rule: "setup.direction", subject: "part", choice: direction, source: "user", reason: "the sides entered on the page" }];
+    }
+    if (grip) {
+      tools.decisions = [...(tools.decisions || []).filter((d) => !(d.rule.split("@")[0] === "machine.clamping" && d.subject === "main")),
+        { rule: "machine.clamping", subject: "main", choice: grip, source: "user", reason: "the grip entered on the page" }];
+    }
+    // The vise entered on the page replaces the machine's own. Only which side its fixed jaw is
+    // on is kept: its name, clamping force and parallels belong to the vise that was there.
+    if (vise) {
+      for (const m of tools.machines || []) {
+        const own = (m.workholding || []).find((w) => w.kind === "vise");
+        m.workholding = [...(m.workholding || []).filter((w) => w !== own), { kind: "vise", ...(own?.fixed_jaw ? { fixed_jaw: own.fixed_jaw } : {}), ...vise }];
+      }
     }
     const input = new Uint8Array(bytes);
     // An assembly opens at its largest part.

@@ -213,8 +213,13 @@ pub(super) fn hole_geometry(feature: &Value, cx: &Context, thread: Option<&Threa
     }
     let mut options: Vec<Entry> = vec![];
     let mut blocked: Vec<&str> = vec![];
+    let mut left_out: Vec<&str> = vec![];
     for (axis, mouth, reversed) in entries {
         let Some(setup) = setup_for(axis)? else { continue };
+        if cx.not_machined.iter().any(|n| n == setup) {
+            left_out.push(setup);
+            continue;
+        }
         let steps = if reversed { vec![] } else { steps_of(record)? };
         let widest = steps.iter().map(|s| s.0).fold(diameter, f64::max);
         if let Some(mesh) = cx.triangles {
@@ -228,9 +233,16 @@ pub(super) fn hole_geometry(feature: &Value, cx: &Context, thread: Option<&Threa
         options.push(Entry { setup, axis, mouth, reversed, steps });
     }
     if options.is_empty() {
+        if !left_out.is_empty() && blocked.is_empty() {
+            return Ok(Err(Refused { rule: "setup.direction", reason: format!(
+                "entered only from the {} side, which is stated as not machined",
+                left_out.join(" or ")
+            ), needs: None }));
+        }
         if !blocked.is_empty() {
+            let also = if left_out.is_empty() { String::new() } else { format!("; from the {} side, which is stated as not machined, it is not entered", left_out.join(" or ")) };
             return Ok(Err(Refused { rule: "setup.hole.blocked_above", reason: format!(
-                "part material above its opening from {}: a three-axis tool cannot reach it",
+                "part material above its opening from {}: a three-axis tool cannot reach it{also}",
                 blocked.join(", ")
             ), needs: None }));
         }

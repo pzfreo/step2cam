@@ -119,6 +119,44 @@ pub(crate) fn layout_of(choice: &Value) -> Option<crate::plan::Layout> {
     (rows * columns >= 2 && rows * columns <= 100).then_some(crate::plan::Layout { rows, columns, gap_mm })
 }
 
+/// The directions the user states the part is machined from (a supplied `setup.direction` on
+/// `part`): the main one, which the part is roughed from, and those it is not entered from.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Direction {
+    pub main: Option<String>,
+    pub not_machined: Vec<String>,
+}
+
+const DIRECTIONS: [&str; 6] = ["top", "bottom", "front", "back", "left", "right"];
+
+/// The last supplied `setup.direction` on `part`, if its choice is one.
+pub fn direction(resources: &Value) -> Option<Direction> {
+    resources["decisions"].as_array()?.iter().rev()
+        .find(|d| d["rule"].as_str().is_some_and(|r| r.split('@').next() == Some("setup.direction")) && d["subject"] == "part" && d.get("operation").is_none_or(Value::is_null))
+        .and_then(|d| direction_of(&d["choice"]))
+}
+
+/// `{"main": "front", "not_machined": ["left", "right"]}`, either key or both: directions among
+/// top, bottom, front, back, left and right, the main one not among those not machined, and not
+/// all six left out.
+pub(crate) fn direction_of(choice: &Value) -> Option<Direction> {
+    let object = choice.as_object()?;
+    if object.keys().any(|k| k != "main" && k != "not_machined") { return None }
+    let main = match object.get("main") {
+        None | Some(Value::Null) => None,
+        Some(v) => Some(v.as_str().filter(|d| DIRECTIONS.contains(d))?.to_string()),
+    };
+    let mut not_machined: Vec<String> = vec![];
+    for v in object.get("not_machined").and_then(Value::as_array).map_or(&[][..], Vec::as_slice) {
+        let d = v.as_str().filter(|d| DIRECTIONS.contains(d))?;
+        if !not_machined.iter().any(|n| n == d) { not_machined.push(d.to_string()); }
+    }
+    if object.get("not_machined").is_some_and(|v| !v.is_array() && !v.is_null()) { return None }
+    if main.is_none() && not_machined.is_empty() { return None }
+    if main.as_ref().is_some_and(|m| not_machined.contains(m)) || not_machined.len() == DIRECTIONS.len() { return None }
+    Some(Direction { main, not_machined })
+}
+
 /// `{"size_mm": [a, b, c]}` as three positive sizes.
 pub(crate) fn stock_sizes(choice: &Value) -> Option<[f64; 3]> {
     let a = choice["size_mm"].as_array().filter(|a| a.len() == 3)?;
@@ -130,5 +168,5 @@ pub(crate) fn stock_sizes(choice: &Value) -> Option<[f64; 3]> {
 }
 
 pub fn supported(rule: &str) -> bool {
-    matches!(rule, "tool.hole.drill_or_bore" | "tool.counterbore.bore_mill" | "tool.slot.bore_mill" | "tool.notch.pocket_mill" | "tool.thread_mill" | "tool.thread.tap_or_mill" | "tool.v_channel.v_bit" | "tool.edge_chamfer.chamfer_mill" | "tool.ream" | "requirement.material.group" | "setup.standard_sizes" | "setup.layout")
+    matches!(rule, "tool.hole.drill_or_bore" | "tool.counterbore.bore_mill" | "tool.slot.bore_mill" | "tool.notch.pocket_mill" | "tool.thread_mill" | "tool.thread.tap_or_mill" | "tool.v_channel.v_bit" | "tool.edge_chamfer.chamfer_mill" | "tool.ream" | "requirement.material.group" | "setup.standard_sizes" | "setup.layout" | "setup.direction")
 }

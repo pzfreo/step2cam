@@ -14,7 +14,9 @@ The plan says **what** to cut, independent of tools and machine.
   With a layout of copies (`Options::layout`, from a supplied `setup.layout` decision) the
   stock holds every copy, and the roughing setup lists each copy's offset in `copies` (#194).
 - **Setups**: one per direction a hole must be entered from (`top`, `bottom`, `front`,
-  `back`, `left`, `right`). Each setup turns its tool down −Z. The final process output
+  `back`, `left`, `right`), the main one first; none from a side the user states is not
+  machined (a supplied `setup.direction`, whose `main` also names the first). Each setup
+  turns its tool down −Z. The final process output
   records `zero.xy` and `zero.z`: pickup description, feature ids, earlier finishing setup
   and method. First zero is the stock corner against the fixed jaw (minimum on the other
   axis), Z on stock top. Later setups prefer drawing datums, then the largest reachable

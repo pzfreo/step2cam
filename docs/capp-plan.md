@@ -99,6 +99,9 @@ Clamping proposals use supplied decisions. For example, with 20 mm jaws:
 `axis` selects the setup stock's X or Y min/max face pair, and `grip_height_mm` is required.
 If `parallels_height_mm` is omitted it inherits the vise value; explicit null disables modeled
 parallels. A specified/inherited height must agree with the given grip and jaw height.
+The subject may be `main` in place of a setup id: the first (roughing) setup, whichever
+direction it is, as the page's **Grip** box states it before the part is planned. A clamping
+supplied for the setup by its id is used over one for `main`.
 Proposals pass the same opening, grip and part-clearance checks as chosen clamping and are
 traced with outcome `given`. Invalid proposals are refused with their reason and the rule
 chooses clamping instead. Absent setup IDs are traced refusals. A proposal needs complete vise
@@ -694,7 +697,11 @@ This round supports tool IDs for `tool.hole.drill_or_bore`, `tool.counterbore.bo
 `setup.workholding` on subject `part` (candidate ID, checked by `process` after simulation),
 `requirement.material.group` on subject `part` (the stock material's name; see Material),
 `setup.standard_sizes` on subject `part` (`{"size_mm": [a, b, c]}`, the stock the user states),
-and `setup.layout` on subject `part` (`{"copies": [rows, columns], "gap_mm": g}`, copies from one blank).
+`setup.layout` on subject `part` (`{"copies": [rows, columns], "gap_mm": g}`, copies from one blank),
+and `setup.direction` on subject `part` (`{"main": "front", "not_machined": ["left", "right"]}`,
+either key or both: the side the part is roughed from, used over the side the most holes are cut
+from, and the sides no setup is planned from; a hole entered only from one of those is skipped
+with that reason, and flip-and-face is not offered when it would machine one of them).
 Hole choices may be drills or boring end mills. Every tool passes the same selector keep
 conditions and inputs as the rule. Clearing and follow-roughing tools, spot drills, setup
 order, and all other decisions are not suppliable this round; clearing still uses

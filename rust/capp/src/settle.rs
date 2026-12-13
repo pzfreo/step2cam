@@ -646,6 +646,7 @@ fn resolve_with(plan: &mut Plan, library_data: &Value, trace: &mut Trace) -> Res
     let group = material(plan, library_data, trace);
     stated_stock(trace);
     stated_layout(trace);
+    stated_direction(trace);
     let plan_material = plan.material.as_ref().and_then(|m| m["used"].as_str()).map(String::from);
     for setup in &mut plan.setups {
         pilot_holes(setup, &library, trace)?;
@@ -1446,6 +1447,25 @@ fn stated_layout(trace: &mut Trace) {
         // The planner's own warning says why it was not used; no second one is needed.
         Some((id, true, why)) => trace.refuse_as(n, &why, &id),
         None => trace.refuse(n, "the part was planned without it; copies are laid out when the part is planned"),
+    }
+}
+
+/// The directions the user states (a supplied `setup.direction` decision on `part`) are used when
+/// the part is planned (`plan::Options`); here the supplied choice is accepted by the decision
+/// that chose the main direction with them.
+fn stated_direction(trace: &mut Trace) {
+    const RULE: &str = "setup.direction";
+    let Some(n) = trace.supplied.iter().position(|s| s["rule"] == RULE && s["subject"] == "part" && s.get("operation").is_none_or(Value::is_null)) else { return };
+    if trace.supplied[n].get("accepted").is_some() { return }
+    if crate::supplied::direction_of(&trace.supplied[n]["choice"]).is_none() {
+        return trace.refuse(n, "the choice must be {\"main\": a direction, \"not_machined\": [directions]}, either or both, from top, bottom, front, back, left and right, the main one not left out and not all six left out");
+    }
+    let cited = crate::trace::cite(RULE);
+    let found = trace.decisions.iter().rev().find(|d| d["rule"] == cited.as_str() && d["subject"] == "part" && d["outcome"] == "chosen" && d.get("superseded_by").is_none())
+        .map(|d| d["id"].as_str().unwrap_or_default().to_string());
+    match found {
+        Some(id) => trace.accept(n, &id),
+        None => trace.refuse(n, "the part was planned without it; directions are chosen when the part is planned"),
     }
 }
 

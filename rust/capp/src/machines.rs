@@ -70,13 +70,17 @@ pub(crate) fn place_with(plan: &mut Plan, resources: &Value, trace: &mut Trace) 
             .iter()
             .filter_map(|(axis, d)| limit(axis).filter(|t| d > t).map(|t| format!("{} mm in {axis} against {} mm of travel", show(r(*d)), show(t))))
             .collect();
-        let clamping_failure = if over.is_empty() { crate::workholding::supplied_clamp(setup, vise, trace) } else { None };
+        let clamping_failure = if over.is_empty() { crate::workholding::supplied_clamp(setup, vise, trace, index == 0) } else { None };
         if !over.is_empty() || clamping_failure.is_some() {
             let turned = limit("x").zip(limit("y")).is_some_and(|(tx, ty)| dy <= tx && dx <= ty && dz <= limit("z").unwrap_or(f64::INFINITY));
             let hint = if turned { "; turned 90° it would fit, which this plan does not do" } else { "" };
             let rule = if clamping_failure.is_some() { "machine.clamping" } else { "machine.travel" };
             let says = clamping_failure.unwrap_or_else(|| format!("the {setup_id} setup's stock does not fit {}: {}{hint}", name(mill), over.join(", ")));
             trace.warn(rule, &setup_id, format!("setup {setup_id} is not cut: {says}"), json!({}));
+            // A grip stated for the main setup, which is not cut, says so.
+            if index == 0 && let Some(n) = trace.supplied_for("machine.clamping", "main", None) {
+                trace.refuse(n, &format!("setup {setup_id} is not cut: {says}"));
+            }
             for op in &setup.operations {
                 if op.cut.kind() == OpKind::Roughing {
                     lost_roughing = Some((rule, says.clone()));
