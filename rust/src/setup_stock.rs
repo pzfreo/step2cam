@@ -179,6 +179,14 @@ pub(crate) fn released(frame: &Setup, part: Option<&Box3>) -> bool {
             .iter()
             .any(|o| matches!(o.cut, Cut::Facing { .. }) && matches!(o.tool, Some(Some(_)))))
         || breakout(frame, part).is_some()
+        // Copies cut joined by flip-and-face's sacrificial stock are sawn apart after it (#194):
+        // the next setup starts from the first copy's.
+        || sawn_apart(frame)
+}
+
+/// Whether the copies a flip-and-face setup cuts are sawn apart after it (#194).
+pub(crate) fn sawn_apart(frame: &Setup) -> bool {
+    frame.flip_role.is_some() && frame.copies.as_ref().is_some_and(|c| c.len() > 1)
 }
 
 #[cfg(test)]

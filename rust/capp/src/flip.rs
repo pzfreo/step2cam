@@ -541,9 +541,6 @@ pub fn build(analysis: &Value, mesh: &Value, resources: &Value) -> Result<Plan, 
         trace.store_plan(&mut original);
     }
     let availability: Result<(f64, Value, Point, Point, std::borrow::Cow<Value>), String> = (|| {
-        if defaults.layout.is_some() && original.setups.iter().any(|s| s.copies.is_some()) {
-            return Err("a layout of copies is cut in one clamping; flipping the joined copies is not planned yet (#194)".into());
-        }
         if defaults.not_machined.iter().any(|n| n == frame.opposite) {
             return Err(format!("flip-and-face machines the {} side, which is stated as not machined", frame.opposite));
         }
@@ -621,7 +618,8 @@ pub fn build(analysis: &Value, mesh: &Value, resources: &Value) -> Result<Plan, 
             None => return Err("no available parallels height satisfies Op 1 grip limits with standard stock".into()),
         };
         // Stock the user states must hold the sacrificial bottom stock too; a bar would not be theirs.
-        if let Some(given) = defaults.stock {
+        // (A layout's blank holds every copy: its stated stock is judged where the blank is.)
+        if let Some(given) = defaults.stock.filter(|_| defaults.layout.is_none()) {
             let size = [hi[0]-lo[0]+2.*defaults.margin, hi[1]-lo[1]+2.*defaults.margin, hi[2]-lo[2]+defaults.top_stock+b];
             if let Err(why) = crate::plan::stated_fit(size, given, defaults.stock_width_limit) {
                 return Err(format!("the stated stock, {} mm, cannot be used for it: with the {} mm of sacrificial bottom stock to grip, {why}", crate::plan::sides(given), crate::plan::display_position(b)));
@@ -668,9 +666,12 @@ pub fn build(analysis: &Value, mesh: &Value, resources: &Value) -> Result<Plan, 
     let options = Options {
         bottom_stock: b,
         skin: 0.,
+        // Copies are cut joined by the sacrificial stock, then sawn apart and each faced in turn.
+        layout: defaults.layout.map(|l| crate::plan::Layout { apart: true, ..l }),
         ..defaults
     };
-    let mut p = crate::plan::build(analysis, Some(mesh), &options)?;
+    let mut p = crate::layout::build(analysis, mesh, &options, resources)?;
+    let copies = p.setups.iter().find(|s| s.id == main).and_then(|s| s.copies.as_ref()).map_or(1, Vec::len);
     let b = -p.setups.iter().find(|s| s.id == main).unwrap().stock.min[2] - (hi[2]-lo[2]) - options.top_stock;
     let mut trace = Trace::take_plan(&mut p);
     // The main direction is the flip's as it is the ordinary plan's.
@@ -741,7 +742,18 @@ pub fn build(analysis: &Value, mesh: &Value, resources: &Value) -> Result<Plan, 
         }
         bottom.part_surface = Some(Box::new(surface));
     }
+    // Sawn copies are left with no more stock round them than the margin, which facing covers.
     seat["residual_margin_mm"] = json!(options.margin);
+    if let Some(layout) = options.layout.filter(|_| copies > 1) {
+        let m = crate::plan::display_position(options.margin);
+        let saw = if layout.gap_mm / 2. <= options.margin + 1e-9 {
+            "saw down the middle of each gap".to_string()
+        } else {
+            format!("saw each copy free, leaving no more than {m} mm of stock round it, as this setup's facing covers {m} mm and no more")
+        };
+        bottom.before_setup = Some(json!({"kind": "saw_apart", "after_setup": main, "copies": copies,
+            "says": format!("After {main}, the {copies} copies are joined by the stock below them: {saw}. Then finish each in turn in this setup: clamp it, run this setup's program, and repeat for the next copy ({copies} clampings).")}));
+    }
     bottom.flip_seating = Some(seat);
     let faced = trace.decide(
         "process.facing",

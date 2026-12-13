@@ -37,11 +37,12 @@ fn two_copies_of_the_plate_are_cut_in_one_clamping() {
     let says = chosen[0]["says"].as_str().unwrap();
     assert!(says.starts_with("2 copies, 1 row × 2 columns with 10 mm between them (every 110 mm along X), cut in one clamping from one 214 × 80 × 12 mm blank, about 103 cm³ of stock a copy"), "{says}");
     assert!(says.ends_with("Planned singly, each would be cut in 1 clamping from its own 104 × 80 × 12 mm block, about 100 cm³: 2 clampings for the 2"), "{says}");
-    // The supplied layout is accepted by it; flip-and-face is not offered for a layout.
+    // The supplied layout is accepted by it; this library has no dimensioned vise, so
+    // flip-and-face is not offered.
     let supplied = &plan["supplied_decisions"][0];
     assert_eq!((&supplied["accepted"], &supplied["decision"]), (&json!(true), &chosen[0]["id"]), "{supplied}");
     let flip = decisions(plan, "setup.flip_face@");
-    assert!(flip.iter().any(|d| d["chosen"]["unavailable_reason"].as_str().is_some_and(|r| r.contains("a layout of copies is cut in one clamping"))), "{flip:#?}");
+    assert!(flip.iter().any(|d| d["chosen"]["unavailable_reason"].as_str().is_some_and(|r| r.contains("a mill with a dimensioned vise is required"))), "{flip:#?}");
     // One program: each operation on both copies before the next; roughing and facing once.
     assert_eq!(out["programs"].as_array().unwrap().len(), 1);
     let ids: Vec<&str> = out["programs"][0]["job"]["operations"].as_array().unwrap().iter().map(|o| o["id"].as_str().unwrap()).collect();
@@ -145,4 +146,50 @@ fn a_blank_too_big_for_the_machine_is_refused() {
     assert!(warning.starts_with("the layout of 20 copies, 4 rows × 5 columns with 10 mm between them is not used: its ") && warning.contains("mm blank"), "{warning}");
     assert_eq!(out["plan"]["supplied_decisions"][0]["accepted"], false);
     assert!(!out["programs"].as_array().unwrap().is_empty());
+}
+
+#[test]
+fn copies_flipped_are_sawn_apart_and_each_faced_in_turn() {
+    // The plate two up on the Haas, 20 mm apart (its em20 wall finish reaches a diameter out).
+    let (a, m) = (fixture("plate.analysis.json"), fixture("plate.mesh.json"));
+    let mut library = fixture("../../libraries/haas-vf2.json");
+    library["decisions"] = json!([{"rule": "setup.layout", "subject": "part", "choice": {"copies": [1, 2], "gap_mm": 20}, "source": "user", "reason": "a batch"}]);
+    let out = step2cam::process(&a, &m, &library).unwrap();
+    assert!(out["error"].is_null(), "{}", out["error"]);
+    let plan = &out["plan"];
+    // Flip-and-face finishes the copies, so it is chosen over the ordinary layout.
+    assert_eq!(plan["workholding"]["chosen"], "vise_flip_face");
+    let setups = plan["setups"].as_array().unwrap();
+    assert_eq!(setups.iter().map(|s| s["id"].as_str().unwrap()).collect::<Vec<_>>(), ["top", "bottom"]);
+    // The blank holds both copies with the sacrificial stock below them.
+    assert_eq!(setups[0]["copies"], json!([[0., 0., 0.], [120., 0., 0.]]));
+    assert_eq!(setups[0]["stock"]["max"][0], 224.);
+    assert!(setups[1].get("copies").is_none());
+    let says = decisions(plan, "setup.layout@")[0]["says"].as_str().unwrap();
+    assert!(says.contains("until they are sawn apart between them; each is then finished in a setup of its own, in turn: 3 clampings for the 2. Planned singly, each would be cut in 2 clampings"), "{says}");
+    // Before the bottom setup: saw them free, leaving no more than the 2 mm margin the facing covers.
+    let step = &setups[1]["before_setup"];
+    assert_eq!((&step["kind"], &step["copies"], &step["after_setup"]), (&json!("saw_apart"), &json!(2), &json!("top")), "{step}");
+    assert!(step["says"].as_str().unwrap().contains("saw each copy free, leaving no more than 2 mm of stock round it"), "{step}");
+    assert_eq!(setups[1]["flip_seating"]["residual_margin_mm"], 2.);
+    // The bottom setup starts from the first copy's stock alone.
+    assert!(setups[1]["stock_note"].as_str().unwrap().contains("stock outside its footprint is dropped"), "{}", setups[1]["stock_note"]);
+    for program in out["programs"].as_array().unwrap() {
+        assert_eq!(program["material"]["gouge"]["definite_cells"], 0, "{}", program["setup"]);
+    }
+    assert!(out["log"].to_string().contains("top-2-roughing: the 2 copies stay joined by the sacrificial stock below the part bottom: saw them apart, then finish each in turn in the next setup"), "{}", out["log"]);
+    valid(plan);
+}
+
+#[test]
+fn a_gap_too_close_for_the_wall_finish_is_planned_singly_with_flip_offered_too() {
+    // The placeholder library's em6 wall finish needs a gap of 6 mm: at 4 mm the layout is
+    // judged too close for the flipped plan as for the ordinary one, and planned singly.
+    let (a, m) = (fixture("plate.analysis.json"), fixture("plate.mesh.json"));
+    let mut library = fixture("placeholder-tools.json");
+    library["decisions"] = json!([{"rule": "setup.layout", "subject": "part", "choice": {"copies": [1, 2], "gap_mm": 4}, "source": "user", "reason": "a batch"}]);
+    let out = step2cam::process(&a, &m, &library).unwrap();
+    let plan = &out["plan"];
+    assert!(plan["setups"].as_array().unwrap().iter().all(|s| s.get("copies").is_none()));
+    assert!(plan["warnings"].as_array().unwrap().iter().any(|w| w.as_str().unwrap().contains("a gap of at least 6 mm is needed")), "{:#?}", plan["warnings"]);
 }

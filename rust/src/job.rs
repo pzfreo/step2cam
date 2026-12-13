@@ -601,6 +601,10 @@ fn roughing<'a>(cx: &mut SetupCut<'a>, op: &model::Roughing, technology: Technol
         cite("process.roughing.clearing"), show(radial), show(bottom), cite("process.roughing.allowance"), cite("process.entry.helix"), show(REGION_AIR_MM), cite("process.roughing.region")));
     if setup.flip_role.as_deref() == Some("sacrificial_grip") && op.web_mm == 0. {
         cx.notes.push(format!("{op_id}: clears {} mm from the walls to the part bottom; sacrificial bottom stock retains the grip and is faced off in bottom setup", show(radial)));
+        if crate::setup_stock::sawn_apart(setup) {
+            let copies = setup.copies.as_ref().map_or(1, Vec::len);
+            cx.notes.push(format!("{op_id}: the {copies} copies stay joined by the sacrificial stock below the part bottom: saw them apart, then finish each in turn in the next setup"));
+        }
     } else {
         let separation = crate::setup_stock::breakout(setup, cx.plan.part.as_ref());
         let left = match separation.as_ref() {

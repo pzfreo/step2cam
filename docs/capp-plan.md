@@ -293,8 +293,22 @@ cut reaches past the part further than the gap (a wall finish a tool diameter, a
 a tangent lead on; a chamfer mill a radius; a notch's region; a slot's half width; a V-bit or a
 hole tool a radius round its path or centre). Otherwise the part is planned singly with a
 `setup.layout` warning that says why (the gap it would need, say), against which the supplied
-choice is refused. Flip-and-face is not offered for a layout. A refusal by camlib of one copy's
-operation leaves that operation out for every copy.
+choice is refused. A refusal by camlib of one copy's operation leaves that operation out for
+every copy.
+
+Flip-and-face with a layout (#194, second part): the blank is planned with flip-and-face's
+sacrificial bottom stock, so the top setup cuts every copy's outline through to the part
+bottom and the copies stay joined by the stock below them. They are then sawn apart off the
+machine, and each is finished in turn in the bottom setup: gripped by its finished walls and
+faced to thickness, one clamping a copy (1 + n clampings for n copies, against 2n singly). The
+bottom setup's `before_setup` (`kind` `saw_apart`, with `copies`) says so on the setup sheet.
+The facing covers the plan's margin round each copy and no more, so the saw cut must leave no
+more than that round it: where half the gap is within the margin, the copies are sawn down the
+middle of each gap; otherwise each is sawn free close to its walls. The simulation starts the
+bottom setup from the first copy's stock, cropped to its footprint; its program is the same for
+every copy. The layout is judged as for one clamping (the gap, the vise, travel), on the
+blank with the sacrificial stock, and flip-and-face is compared with the ordinary layout among
+the workholding candidates like any other part.
 Plan `stock_size` and clamping `parallels_size` record provenance; the setup sheet
 says “the stock you stated” for stated stock, adds “standard size, not checked against your shop” only to standard sizes;
 computed fallbacks say “not a standard size”.
