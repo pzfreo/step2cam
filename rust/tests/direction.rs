@@ -77,3 +77,16 @@ fn a_grip_stated_for_the_main_setup_is_used() {
     assert_eq!(supplied["accepted"], true, "{supplied}");
     assert_eq!((&clamping["faces"], &clamping["grip_height_mm"]), (&json!(["stock.x.min", "stock.x.max"]), &json!(5.0)), "{clamping:#}");
 }
+
+#[test]
+fn the_flip_plan_keeps_the_stated_main_side() {
+    let mut library = with(json!([{"rule": "setup.direction", "subject": "part", "choice": {"main": "bottom"}, "source": "user", "reason": "test"}]));
+    library["machines"][0]["workholding"] = json!([{"kind": "vise", "max_jaw_opening_mm": 150, "jaw_width_mm": 100, "jaw_height_mm": 20}]);
+    library["overrides"] = json!({"workholding_option": "vise_flip_face"});
+    let plan = planned("plate", &library);
+    let flip = plan["decisions"].as_array().unwrap().iter().find(|d| d["rule"].as_str().is_some_and(|r| r.starts_with("setup.flip_face@")) && d["outcome"] == "chosen");
+    assert!(flip.is_some(), "the flip is planned: {:#?}", plan["warnings"]);
+    assert_eq!(plan["setups"][0]["id"], "bottom");
+    assert_eq!(chosen(&plan, "setup.direction@").len(), 1);
+    assert_eq!(plan["supplied_decisions"][0]["accepted"], true, "{}", plan["supplied_decisions"]);
+}

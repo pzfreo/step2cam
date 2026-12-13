@@ -535,7 +535,7 @@ pub fn build(analysis: &Value, mesh: &Value, resources: &Value) -> Result<Plan, 
     let main = defaults.rough_from.clone();
     let frame = crate::plan::direction_frame(&main).ok_or_else(|| format!("unknown main direction {main}"))?;
     let mut original = crate::layout::build(analysis, mesh, &defaults, resources)?;
-    if let Some((says, detail)) = direction {
+    if let Some((says, detail)) = direction.clone() {
         let mut trace = Trace::take_plan(&mut original);
         trace.decide(DIRECTION_RULE, "part", "chosen", &says, detail);
         trace.store_plan(&mut original);
@@ -669,6 +669,10 @@ pub fn build(analysis: &Value, mesh: &Value, resources: &Value) -> Result<Plan, 
     let mut p = crate::plan::build(analysis, Some(mesh), &options)?;
     let b = -p.setups.iter().find(|s| s.id == main).unwrap().stock.min[2] - (hi[2]-lo[2]) - options.top_stock;
     let mut trace = Trace::take_plan(&mut p);
+    // The main direction is the flip's as it is the ordinary plan's.
+    if let Some((says, detail)) = direction {
+        trace.decide(DIRECTION_RULE, "part", "chosen", &says, detail);
+    }
     let chosen = trace.decide(RULE,"part","chosen", "selected vise flip-and-face candidate: sacrifice bottom stock for Op 1 grip, side-cut clearance and facing allowance; through exits break into that stock and are finished by Op 2 facing; no outline remains below Op 1 reach; flip: deepest allowed grip, the sides being finished; first setup: least grip, leaving the sides exposed for cutting",json!({"chosen":{"option":"vise_flip_face","selected":true,"available":true,"bottom_stock_mm":b,"seating_attempt":1,"seating":seat}}));
     let warning = trace.warn(RULE,frame.opposite,format!("bottom setup requests the preceding finished stock; simulation records the carried-stock premise or an explicit freed-block assumption. Facing covers the residual margin. Edge supports seat at model Z{}, width {} mm, offsets {}; measured side contact {}. Holding strength is not simulated{}", seat["seat_z_model"],seat["support_width_mm"],seat["supports"],seat["contacts"],if seat["material_below_seat_mm"].as_f64().unwrap_or(0.)>0. {format!("; the conservative height-field stock can fill voids within the {} mm of shaped material below the seat in the flipped frame",seat["material_below_seat_mm"])}else{String::new()}), json!({}));
     let opposite = frame.opposite;
