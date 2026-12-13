@@ -1073,7 +1073,9 @@ fn describe_face_finishes(plan: &Plan, library: &Value, trace: &mut Trace) {
         let mut verdicts: Vec<Option<bool>> = vec![];
         // Holes grouped by how they are finished, in the order the note names them.
         let holes: Vec<&Value> = detail["holes"].as_array().into_iter().flatten().collect();
-        let mut groups: Vec<((String, Vec<String>), Vec<&Value>)> = vec![];
+        // (how they are finished, the tools that finish them), then the holes.
+        type How = (String, Vec<String>);
+        let mut groups: Vec<(How, Vec<&Value>)> = vec![];
         for h in &holes {
             let how = hole_how(h["id"].as_str().unwrap_or_default());
             match groups.iter_mut().find(|(g, _)| *g == how) {
