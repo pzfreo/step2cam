@@ -14,15 +14,41 @@ const DIRECTION_RULE: &str = "setup.direction";
 /// worth stating; the top is what plans have always used.
 pub(crate) fn ordinary_options(analysis: &Value, mesh: &Value, resources: &Value) -> Result<(Options, Option<(String, Value)>), String> {
     let _ = mesh;
-    let base = Options { stock_width_limit: crate::machines::dimensioned_vise(resources).and_then(|v| v["max_jaw_opening_mm"].as_f64()), stock: crate::supplied::stated_stock(resources), layout: crate::supplied::layout(resources), ..Options::default() };
-    let (name, counts) = crate::plan::choose_direction(analysis);
-    if name == base.rough_from {
-        return Ok((base, None));
-    }
+    let stated = crate::supplied::direction(resources);
+    let not_machined = stated.as_ref().map(|d| d.not_machined.clone()).unwrap_or_default();
+    let base = Options { stock_width_limit: crate::machines::dimensioned_vise(resources).and_then(|v| v["max_jaw_opening_mm"].as_f64()), stock: crate::supplied::stated_stock(resources), layout: crate::supplied::layout(resources), not_machined: not_machined.clone(), ..Options::default() };
+    let (auto, counts) = crate::plan::choose_direction(analysis);
     let list = counts.iter().filter(|(_, n)| *n > 0).map(|(n, holes)| format!("{n}: {holes}")).collect::<Vec<_>>().join(", ");
-    let says = format!("main machining direction {name}, not the file's top: the most holes can be cut from it (holes by direction: {list})");
-    let detail = json!({"chosen": {"direction": name, "holes_by_direction": counts.iter().map(|(n, holes)| json!({"direction": n, "holes": holes})).collect::<Vec<_>>()}});
-    Ok((Options { rough_from: name.into(), ..base }, Some((says, detail))))
+    let holes = counts.iter().map(|(n, holes)| json!({"direction": n, "holes": holes})).collect::<Vec<_>>();
+    let left_out = |name: &str| not_machined.iter().any(|n| n == name);
+    // The best direction by holes that is not left out: the top unless another has strictly more.
+    let name: String = match stated.as_ref().and_then(|d| d.main.clone()) {
+        Some(main) => main,
+        None if left_out(auto) => counts.iter().enumerate().filter(|(_, (n, _))| !left_out(n))
+            .max_by_key(|(i, (_, holes))| (*holes, std::cmp::Reverse(*i))).map(|(_, (n, _))| n.to_string()).unwrap_or_else(|| auto.to_string()),
+        None => auto.to_string(),
+    };
+    let Some(stated) = stated else {
+        if name == base.rough_from {
+            return Ok((base, None));
+        }
+        let says = format!("main machining direction {name}, not the file's top: the most holes can be cut from it (holes by direction: {list})");
+        let detail = json!({"chosen": {"direction": name, "holes_by_direction": holes}});
+        return Ok((Options { rough_from: name, ..base }, Some((says, detail))));
+    };
+    // As the user states it: the main direction, and those the part is not entered from.
+    let by_holes = if list.is_empty() { "the part has no holes".to_string() } else { format!("holes by direction: {list}") };
+    let main = if stated.main.is_some() {
+        if name == auto { format!("main machining direction {name}, as stated; the most holes can be cut from it ({by_holes})") }
+        else { format!("main machining direction {name}, as stated; by holes alone it would be {auto} ({by_holes})") }
+    } else if name == auto {
+        format!("main machining direction {name}, the most holes can be cut from it ({by_holes})")
+    } else {
+        format!("main machining direction {name}, the most holes can be cut from it of the directions machined; {auto} is stated as not machined ({by_holes})")
+    };
+    let says = if not_machined.is_empty() { main } else { format!("{main}; not machined, as stated: {}", not_machined.join(", ")) };
+    let detail = json!({"chosen": {"direction": name, "stated": stated.main.is_some(), "not_machined": not_machined, "holes_by_direction": holes}});
+    Ok((Options { rough_from: name, ..base }, Some((says, detail))))
 }
 type Point = [f64; 3];
 type Tri = [Point; 3];
@@ -517,6 +543,9 @@ pub fn build(analysis: &Value, mesh: &Value, resources: &Value) -> Result<Plan, 
     let availability: Result<(f64, Value, Point, Point, std::borrow::Cow<Value>), String> = (|| {
         if defaults.layout.is_some() && original.setups.iter().any(|s| s.copies.is_some()) {
             return Err("a layout of copies is cut in one clamping; flipping the joined copies is not planned yet (#194)".into());
+        }
+        if defaults.not_machined.iter().any(|n| n == frame.opposite) {
+            return Err(format!("flip-and-face machines the {} side, which is stated as not machined", frame.opposite));
         }
         let vise = crate::machines::dimensioned_vise(resources)
             .ok_or("a mill with a dimensioned vise is required (jaw width, height and opening)")?;

@@ -1925,6 +1925,33 @@ $("copies")?.addEventListener("change", () => {
   count("copies");
   if (openPart) run(openPart.name, openPart.bytes.slice(0), undefined, openPart.workholding);
 });
+// The sides, the vise and the grip, as run() reads them; each change plans the open part again.
+const SIDES = ["top", "bottom", "front", "back", "left", "right"];
+function notMachinedSides(text) {
+  const words = text.toLowerCase().split(/[\s,;]+/).filter((w) => w && w !== "and");
+  return words.length && words.every((w) => SIDES.includes(w)) && new Set(words).size < SIDES.length;
+}
+function viseSize(text) {
+  return /^\s*(?:jaws?\s*)?(\d+(?:[.,]\d+)?)\s*[×xX*]\s*(\d+(?:[.,]\d+)?)\s*(?:mm)?\s*(?:jaws?)?\s*(?:[,;]?\s*(?:opens?|opening)\s*(?:to\s*)?(\d+(?:[.,]\d+)?)\s*(?:mm)?)?\s*$/i.test(text);
+}
+function gripText(text) {
+  return /^\s*(?:across\s*)?([xy])\s*[,;]?\s*(\d+(?:[.,]\d+)?)\s*(?:mm)?\s*(?:deep|grip(?:ped)?)?\s*(?:[,;]?\s*(?:on\s*)?(\d+(?:[.,]\d+)?)\s*(?:mm)?\s*parallels?)?\s*$/i.test(text);
+}
+for (const [box, valid, message] of [
+  ["not-machined", notMachinedSides, "Sides among top, bottom, front, back, left and right, such as left, right"],
+  ["vise", viseSize, "Jaw width × jaw height in mm, then how far it opens: such as 100 × 20 mm jaws, opens 150"],
+  ["grip", gripText, "Across X or Y, the grip in mm, then any parallels: such as across Y, 6 mm deep, 10 mm parallels"],
+  ["main-side", () => true, ""],
+]) {
+  $(box)?.addEventListener("change", () => {
+    const input = $(box), text = String(input.value).trim();
+    input.setCustomValidity?.(text && !valid(text) ? message : "");
+    input.reportValidity?.();
+    if (text && !valid(text)) return;
+    count(box);
+    if (openPart) run(openPart.name, openPart.bytes.slice(0), undefined, openPart.workholding);
+  });
+}
 // The stock material: used over the part's PMI, so a change plans the open part again.
 $("stock-material").addEventListener("change", () => {
   count("stock-material");
@@ -2002,9 +2029,9 @@ function run(name, bytes, own, workholding) {
   // The stock material belongs to a part: opening another clears what was entered for the last.
   // What is entered before the first part opens is kept for it.
   if (own !== undefined && openPart) {
-    for (const box of ["stock-material", "stock-size", "copies"]) if ($(box)) $(box).value = "";
-    $("stock-size")?.setCustomValidity?.("");
-    $("copies")?.setCustomValidity?.("");
+    // The vise is the machine's, so it is kept.
+    for (const box of ["stock-material", "stock-size", "copies", "main-side", "not-machined", "grip"]) if ($(box)) $(box).value = "";
+    for (const box of ["stock-size", "copies", "not-machined", "grip"]) $(box)?.setCustomValidity?.("");
   }
   openPart = own === undefined ? { ...openPart, bytes: bytes.slice(0), workholding } : { name, bytes: bytes.slice(0), own, workholding };
   clearInterval(busyTimer);
@@ -2028,7 +2055,22 @@ function run(name, bytes, own, workholding) {
   const laid = /^\s*(\d+)\s*[×xX*]\s*(\d+)\s*(?:[,;]?\s*(?:gap\s*(\d+(?:[.,]\d+)?)\s*(?:mm)?|(\d+(?:[.,]\d+)?)\s*mm(?:\s*gap)?))?\s*$/i.exec(String($("copies")?.value ?? ""));
   const layout = laid && Number(laid[1]) >= 1 && Number(laid[2]) >= 1 && Number(laid[1]) * Number(laid[2]) >= 2 && Number(laid[1]) * Number(laid[2]) <= 100
     ? { copies: [Number(laid[1]), Number(laid[2])], gap_mm: (laid[3] ?? laid[4]) === undefined ? 6 : Number((laid[3] ?? laid[4]).replace(",", ".")) } : undefined;
-  worker.postMessage({ id, name, bytes, workholding, material, stock, layout, library: { machine: machine.machine, file: machine.file } }, [bytes]);
+  // The main side and the sides not machined (`left, right`), or none.
+  const sides = ["top", "bottom", "front", "back", "left", "right"];
+  const main = sides.includes($("main-side")?.value) ? $("main-side").value : undefined;
+  const words = String($("not-machined")?.value ?? "").toLowerCase().split(/[\s,;]+/).filter((w) => w && w !== "and");
+  const left = words.length && words.every((w) => sides.includes(w)) ? [...new Set(words)].filter((w) => w !== main) : [];
+  const direction = main || left.length ? { ...(main ? { main } : {}), ...(left.length && left.length < 6 ? { not_machined: left } : {}) } : undefined;
+  const number = (text) => (text === undefined ? undefined : Number(text.replace(",", ".")));
+  // The vise's jaws and opening (`100 × 20 mm jaws, opens 150`), or the machine's own.
+  const jaws = /^\s*(?:jaws?\s*)?(\d+(?:[.,]\d+)?)\s*[×xX*]\s*(\d+(?:[.,]\d+)?)\s*(?:mm)?\s*(?:jaws?)?\s*(?:[,;]?\s*(?:opens?|opening)\s*(?:to\s*)?(\d+(?:[.,]\d+)?)\s*(?:mm)?)?\s*$/i.exec(String($("vise")?.value ?? ""));
+  const vise = jaws && number(jaws[1]) > 0 && number(jaws[2]) > 0
+    ? { jaw_width_mm: number(jaws[1]), jaw_height_mm: number(jaws[2]), ...(number(jaws[3]) > 0 ? { max_jaw_opening_mm: number(jaws[3]) } : {}) } : undefined;
+  // The main setup's grip (`across Y, 6 mm deep, 10 mm parallels`), or the planner's choice.
+  const held = /^\s*(?:across\s*)?([xy])\s*[,;]?\s*(\d+(?:[.,]\d+)?)\s*(?:mm)?\s*(?:deep|grip(?:ped)?)?\s*(?:[,;]?\s*(?:on\s*)?(\d+(?:[.,]\d+)?)\s*(?:mm)?\s*parallels?)?\s*$/i.exec(String($("grip")?.value ?? ""));
+  const grip = held && number(held[2]) > 0
+    ? { axis: held[1].toLowerCase(), grip_height_mm: number(held[2]), ...(number(held[3]) > 0 ? { parallels_height_mm: number(held[3]) } : {}) } : undefined;
+  worker.postMessage({ id, name, bytes, workholding, material, stock, layout, direction, vise, grip, library: { machine: machine.machine, file: machine.file } }, [bytes]);
 }
 
 worker.onmessage = ({ data: { id, data, error, progress, post, setup, result } }) => {
