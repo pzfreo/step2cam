@@ -19,9 +19,9 @@
   {
    "id": "setup.flip_face",
    "warning_label": "flip-and-face setup",
-   "version": 5,
+   "version": 6,
    "stage": "setup",
-   "rationale": "Vise flip candidate: trace availability separately; setup.workholding chooses among simulated candidates. When selected, solve sacrificial grip stock, verify finished side bands and edge seating against the mesh, then face to thickness. Refuse unsupported geometry or reach; #94 may offer or withhold this option independently. flip: deepest allowed grip, the sides being finished; first setup: least grip, leaving the sides exposed for cutting. If later retained-operation preparation rejects a seat, try the next passing shallower seat before withholding the flip. Every existing grip, clearance, contact and support check still applies. On equal depth retain the prior contact-completeness and stable axis/level order. Approved maintainer judgement 2026-11-14.",
+   "rationale": "Vise flip candidate: trace availability separately; setup.workholding chooses among simulated candidates. When selected, solve sacrificial grip stock, verify finished side bands and edge seating against the mesh, then face to thickness. Refuse unsupported geometry or reach; #94 may offer or withhold this option independently. flip: deepest allowed grip, the sides being finished; first setup: least grip, leaving the sides exposed for cutting. If later retained-operation preparation rejects a seat, try the next passing shallower seat before withholding the flip. Every existing grip, clearance, contact and support check still applies. On equal depth retain the prior contact-completeness and stable axis/level order. With a layout of copies (setup.layout), the first setup cuts every copy on one blank and the bottom setup is run once a copy after they are sawn apart (before_setup saw_apart). Approved maintainer judgement 2026-11-14.",
    "code": "flip.rs; workholding.rs; clamping_history.rs",
    "data": ["rules/workholding.json"],
    "sources": [{"kind": "step2cam", "ref": "Judgement: 1 mm facing allowance; existing grip and clearance rules; numerical stock rounding upward to 0.0001 mm. Contact and support fractions, inboard search and numerical tolerances are judgement documented in rules/workholding.json and docs/capp-plan.md."}]
@@ -1420,10 +1420,10 @@
   },
   {
    "id": "setup.layout",
-   "version": 1,
+   "version": 2,
    "stage": "setup",
    "warning_label": "layout of copies not used",
-   "rationale": "Small parts are made several at a time from one blank (#194). The user states the copies, rows × columns, and the gap between neighbours. The part is planned once on a blank that holds every copy with the usual margins (the stated stock, or a standard bar, chosen for the whole layout), and the roughing setup cuts each copy at its offset: columns along the setup's X, rows along its Y, each a part's extent plus the gap from the last. Each operation is cut on every copy before the next operation, so each tool is changed once for the batch; roughing and the material check take all the copies together. The copies stay joined by the stock left below them (the roughing web) and are broken out by hand. Only a part cut in one setup is laid out: one that needs another setup is planned singly and that is said, and flip-and-face is not offered for a layout. The single-part plan's clampings and block are stated beside the layout's.",
+   "rationale": "Small parts are made several at a time from one blank (#194). The user states the copies, rows × columns, and the gap between neighbours. The part is planned once on a blank that holds every copy with the usual margins (the stated stock, or a standard bar, chosen for the whole layout), and the roughing setup cuts each copy at its offset: columns along the setup's X, rows along its Y, each a part's extent plus the gap from the last. Each operation is cut on every copy before the next operation, so each tool is changed once for the batch; roughing and the material check take all the copies together. The copies stay joined by the stock left below them (the roughing web) and are broken out by hand. Only a part cut in one setup is laid out: one that needs another setup is planned singly and that is said. With flip-and-face the blank carries its sacrificial bottom stock and the copies stay joined by it; they are then sawn apart, leaving no more stock round each, on every side, than the margin the bottom setup's facing covers, and each copy is finished in the bottom setup in turn, one clamping a copy: the shop's established practice of separating off the machine and finishing in the vise (#194). The single-part plan's clampings and block are stated beside the layout's.",
    "code": "plan/mod.rs build, copy_offsets; supplied.rs layout; rust/src/job.rs (copies)",
    "sources": [
     {

@@ -116,7 +116,7 @@ pub(crate) fn layout_of(choice: &Value) -> Option<crate::plan::Layout> {
     let count = |v: &Value| v.as_u64().filter(|n| (1..=100).contains(n)).map(|n| n as u32);
     let (rows, columns) = (count(&copies[0])?, count(&copies[1])?);
     let gap_mm = choice["gap_mm"].as_f64().filter(|g| g.is_finite() && *g >= 0.)?;
-    (rows * columns >= 2 && rows * columns <= 100).then_some(crate::plan::Layout { rows, columns, gap_mm })
+    (rows * columns >= 2 && rows * columns <= 100).then_some(crate::plan::Layout { rows, columns, gap_mm, apart: false })
 }
 
 /// The directions the user states the part is machined from (a supplied `setup.direction` on

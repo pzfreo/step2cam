@@ -164,7 +164,7 @@ fn flip_uses_deepest_available_grip_and_first_setup_keeps_least_grip() {
             let h = number(&top["stock"]["max"][2])-number(&top["stock"]["min"][2]);
             let expected_top = heights.iter().map(number).filter(|p| fits(*p,h)).map(|p| jaw-p).min_by(f64::total_cmp).unwrap();
             assert_close(number(&top["clamping"]["grip_height_mm"]), expected_top);
-            assert!(list(&p["decisions"]).iter().any(|d| d["rule"]=="setup.flip_face@5"
+            assert!(list(&p["decisions"]).iter().any(|d| d["rule"]=="setup.flip_face@6"
                 && d["says"].as_str().unwrap().contains("flip: deepest allowed grip, the sides being finished; first setup: least grip, leaving the sides exposed for cutting")));
         }
     }

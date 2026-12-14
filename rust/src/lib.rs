@@ -150,7 +150,18 @@ fn simulate_all(plan: &mut Plan, library: &Value, programs: &mut Vec<Value>, log
             plan.setups[setup_index].stock_note = Some(note);
         }
         if setup_stock::released(frame, plan_part.as_ref()) {
-            job.crop_stock_to = Some(setup_stock::part_bounds(plan_part.as_ref(), frame)?);
+            let mut bounds = setup_stock::part_bounds(plan_part.as_ref(), frame)?;
+            // Sawn apart (#194), each copy keeps the margin round it that the next setup faces:
+            // the carried stock holds it, as the next setup's facing takes it to.
+            if setup_stock::sawn_apart(frame) {
+                let margin = frames.get(setup_index + 1).and_then(|s| s.flip_seating.as_ref()).and_then(|s| s["residual_margin_mm"].as_f64()).unwrap_or(0.);
+                let [lo, hi] = &mut bounds;
+                for (l, h) in lo.iter_mut().zip(hi.iter_mut()).take(2) {
+                    *l -= margin;
+                    *h += margin;
+                }
+            }
+            job.crop_stock_to = Some(bounds);
         }
         let input = if job.return_stock || cache.get(index).is_some() { job.manifest.clone() } else { Value::Null };
         log.extend(job.notes.iter().map(|n| format!("note: {n}")));

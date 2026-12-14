@@ -110,6 +110,9 @@ pub struct Layout {
     pub rows: u32,
     pub columns: u32,
     pub gap_mm: f64,
+    /// Set by flip-and-face: after the blank's setup the copies are sawn apart, and each is
+    /// finished in one more setup of its own (#194).
+    pub apart: bool,
 }
 
 impl Default for Options {
@@ -357,7 +360,9 @@ pub(crate) fn laid_out(analysis: &Value, mesh: Option<&Value>, options: &Options
     let per_copy = volume(setup) / f64::from(count);
     let single_volume = single.stock_mm.map_or(0., |m| m.iter().product::<f64>() / 1000.);
     let single_stock = single.stock_mm.map_or_else(|| "—".to_string(), sides);
-    let clampings = single.clampings;
+    // Sawn apart and finished one by one, each copy has the one clamping more that it would
+    // have singly too.
+    let clampings = single.clampings + usize::from(layout.apart);
     let total = count as usize * clampings;
     let singly = if clampings == 0 {
         "Planned singly, nothing of it would be cut".to_string()
@@ -365,11 +370,16 @@ pub(crate) fn laid_out(analysis: &Value, mesh: Option<&Value>, options: &Options
         format!("Planned singly, each would be cut in {clampings} clamping{} from its own {single_stock} mm block, about {} cm³: {total} clamping{} for the {count}",
             if clampings == 1 { "" } else { "s" }, display_position(single_volume.round()), if total == 1 { "" } else { "s" })
     };
-    let says = format!("{words} ({along}), cut in one clamping from one {} mm blank, about {} cm³ of stock a copy: each operation is cut on every copy before the next, so no tool is changed between copies, and the copies stay joined by the stock below them until they are broken out. {singly}",
+    let then = if layout.apart {
+        format!(", until they are sawn apart between them; each is then finished in a setup of its own, in turn: {} clampings for the {count}", 1 + count)
+    } else {
+        " until they are broken out".to_string()
+    };
+    let says = format!("{words} ({along}), cut in one clamping from one {} mm blank, about {} cm³ of stock a copy: each operation is cut on every copy before the next, so no tool is changed between copies, and the copies stay joined by the stock below them{then}. {singly}",
         size(setup), display_position(per_copy.round()));
     setup.copies = Some(offsets.clone());
     let mut trace = Trace::take_plan(&mut plan);
-    trace.decide("setup.layout", "part", "chosen", &says, json!({"chosen": {"rows": layout.rows, "columns": layout.columns, "gap_mm": layout.gap_mm, "offsets_mm": offsets, "single": {"clampings": clampings, "stock_mm": single.stock_mm}}}));
+    trace.decide("setup.layout", "part", "chosen", &says, json!({"chosen": {"rows": layout.rows, "columns": layout.columns, "gap_mm": layout.gap_mm, "offsets_mm": offsets, "single": {"clampings": clampings, "stock_mm": single.stock_mm}, "apart": layout.apart}}));
     trace.store_plan(&mut plan);
     Ok(plan)
 }
